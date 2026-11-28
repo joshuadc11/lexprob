@@ -189,22 +189,28 @@ def _parse_jurisdiction_level(path: str) -> Optional[Tuple[str, int]]:
     if len(parts) < 2 or parts[0] != "us":
         return None
     if parts[1] == "const":
-        return ("universal", 100)
+        return ("universal_const", 100)
     if parts[1] == "supreme":
-        return ("universal", 90)
+        return ("us.supreme", 90)
     if parts[1] == "fed":
         if len(parts) < 3:
             return None
         court = parts[2]
+        if court in ("stat", "statute", "usc"):
+            return ("us.fed", 70)
         if court.startswith("cir") or court in ("app", "appeals", "appellate"):
             return ("us.fed", 50)
         if court in ("dist", "district", "trial", "bankr"):
             return ("us.fed", 30)
         return None
-    # State court hierarchy: us.<state>.supreme | app/dca | trial
+    # State hierarchy: us.<state>.const | stat | supreme | app/dca | trial
     if len(parts) >= 3:
         state = parts[1]
         court = parts[2]
+        if court == "const":
+            return (f"us.{state}", 80)
+        if court in ("stat", "statute"):
+            return (f"us.{state}", 70)
         if court == "supreme":
             return (f"us.{state}", 50)
         if court in ("app", "dca", "appeals", "appellate"):
@@ -214,7 +220,7 @@ def _parse_jurisdiction_level(path: str) -> Optional[Tuple[str, int]]:
     return None
 
 
-def _is_strictly_lower_jurisdiction(lower: str, higher: str) -> bool:
+def _is_strictly_lower_jurisdiction(lower: str, higher: str, law_type: str = "federal") -> bool:
     """Return True iff `lower` is strictly below `higher` in the same vertical judicial hierarchy."""
     lo = _parse_jurisdiction_level(lower)
     hi = _parse_jurisdiction_level(higher)
@@ -224,8 +230,60 @@ def _is_strictly_lower_jurisdiction(lower: str, higher: str) -> bool:
     branch_hi, rank_hi = hi
     if branch_lo == branch_hi:
         return rank_lo < rank_hi
-    if branch_hi == "universal" and branch_lo != "universal":
+    if branch_hi == "universal_const":
         return True
+    if branch_hi == "us.supreme":
+        if branch_lo == "us.fed":
+            return True
+        if branch_lo.startswith("us."):
+            return law_type.strip().lower() != "state"
+    return False
+
+
+def _extract_conjuncts(expr: Expr) -> List[Expr]:
+    if isinstance(expr, BinaryExpr) and expr.op == "and":
+        return _extract_conjuncts(expr.left) + _extract_conjuncts(expr.right)
+    return [expr]
+
+
+def _are_syntactically_contradictory(e1: Expr, e2: Expr) -> bool:
+    """Return True if e1 and e2 contain directly contradictory top-level conjuncts."""
+    def _atoms(expr: Expr):
+        pos: Set[str] = set()
+        neg: Set[str] = set()
+        eqs: Dict[str, Set[object]] = {}
+        neqs: Dict[str, Set[object]] = {}
+        has_false = False
+        for c in _extract_conjuncts(expr):
+            if isinstance(c, LiteralExpr) and c.value is False:
+                has_false = True
+            elif isinstance(c, IdentExpr):
+                pos.add(c.name)
+            elif isinstance(c, UnaryExpr) and c.op == "not" and isinstance(c.operand, IdentExpr):
+                neg.add(c.operand.name)
+            elif isinstance(c, BinaryExpr) and c.op in ("==", "!="):
+                if isinstance(c.left, IdentExpr) and isinstance(c.right, LiteralExpr):
+                    target = eqs if c.op == "==" else neqs
+                    target.setdefault(c.left.name, set()).add(c.right.value)
+                elif isinstance(c.right, IdentExpr) and isinstance(c.left, LiteralExpr):
+                    target = eqs if c.op == "==" else neqs
+                    target.setdefault(c.right.name, set()).add(c.left.value)
+        return pos, neg, eqs, neqs, has_false
+
+    pos1, neg1, eqs1, neqs1, f1 = _atoms(e1)
+    pos2, neg2, eqs2, neqs2, f2 = _atoms(e2)
+    if f1 or f2:
+        return True
+    if (pos1 & neg2) or (pos2 & neg1):
+        return True
+    for name, vals1 in eqs1.items():
+        if name in eqs2 and vals1.isdisjoint(eqs2[name]):
+            return True
+        if name in neqs2 and vals1 <= neqs2[name]:
+            return True
+    for name, vals2 in eqs2.items():
+        if name in neqs1 and vals2 <= neqs1[name]:
+            return True
     return False
 
 
@@ -326,8 +384,8 @@ def verify_program(program: Program) -> VerificationResult:
         if sl.prob is not None and not (0.0 <= sl.prob <= 1.0):
             diags.append(Diagnostic("error", "E042", f"Sublemma '{sl.name}' prob must be in [0, 1]", sl.span))
 
-        if sl.n_cases < 1:
-            diags.append(Diagnostic("error", "E043", f"Sublemma '{sl.name}' n_cases must be >= 1", sl.span))
+        if sl.n_cases < 0:
+            diags.append(Diagnostic("error", "E043", f"Sublemma '{sl.name}' n_cases must be >= 0", sl.span))
 
         if sl.weigh is not None:
             for term in sl.weigh.terms:
@@ -425,8 +483,8 @@ def verify_program(program: Program) -> VerificationResult:
         if r.prob is not None and not (0.0 <= r.prob <= 1.0):
             diags.append(Diagnostic("error", "E042", f"Rule '{r.name}' prob must be in [0, 1]", r.span))
 
-        if r.n_cases < 1:
-            diags.append(Diagnostic("error", "E043", f"Rule '{r.name}' n_cases must be >= 1", r.span))
+        if r.n_cases < 0:
+            diags.append(Diagnostic("error", "E043", f"Rule '{r.name}' n_cases must be >= 0", r.span))
 
         if r.weigh is not None:
             for term in r.weigh.terms:
@@ -437,13 +495,14 @@ def verify_program(program: Program) -> VerificationResult:
                     )
 
         domain_jur = program.domain.jurisdiction if program.domain else ""
+        domain_law_type = program.domain.law_type if program.domain else "federal"
         r_jur = r.jurisdiction or domain_jur
         for ov in r.overrides:
             if ov not in rule_map:
                 diags.append(Diagnostic("error", "E045", f"Rule '{r.name}' overrides undefined rule '{ov}'", r.span))
             else:
                 ov_jur = rule_map[ov].jurisdiction or domain_jur
-                if _is_strictly_lower_jurisdiction(r_jur, ov_jur):
+                if _is_strictly_lower_jurisdiction(r_jur, ov_jur, law_type=domain_law_type):
                     diags.append(
                         Diagnostic(
                             "error",
@@ -484,6 +543,38 @@ def verify_program(program: Program) -> VerificationResult:
     for name in rule_map:
         if color[name] == 0:
             dfs(name, [name])
+
+    # 4b. Unranked rule-collision warnings (W004)
+    overrides_reach: Dict[str, Set[str]] = {}
+    for name in rule_map:
+        visited: Set[str] = set()
+        stack = [ov for ov in rule_map[name].overrides if ov in rule_map]
+        while stack:
+            cur = stack.pop()
+            if cur not in visited:
+                visited.add(cur)
+                stack.extend(ov for ov in rule_map[cur].overrides if ov in rule_map and ov not in visited)
+        overrides_reach[name] = visited
+
+    yielding_rules = [r for r in program.rules if r.yields is not None]
+    for i in range(len(yielding_rules)):
+        r1 = yielding_rules[i]
+        for j in range(i + 1, len(yielding_rules)):
+            r2 = yielding_rules[j]
+            if r1.priority != r2.priority:
+                continue
+            if r2.name in overrides_reach.get(r1.name, set()) or r1.name in overrides_reach.get(r2.name, set()):
+                continue
+            if _are_syntactically_contradictory(r1.when, r2.when):
+                continue
+            diags.append(
+                Diagnostic(
+                    "warning",
+                    "W004",
+                    f"Unranked rule collision: rules '{r1.name}' and '{r2.name}' share priority {r1.priority} with no overrides relation",
+                    r2.span,
+                )
+            )
 
     # 5. Outcome reachability check
     for out in sorted(outcomes):

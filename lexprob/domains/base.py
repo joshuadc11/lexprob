@@ -21,6 +21,7 @@ class CaseRecord:
     outcome: str = ""
     domain: str = "appellate"
     sublemmas: Dict[str, bool] = field(default_factory=dict)
+    prong_status: Dict[str, str] = field(default_factory=dict)  # "decided" | "left_open" | "not_reached"
     quote: str = ""
     source_file: str = ""
 

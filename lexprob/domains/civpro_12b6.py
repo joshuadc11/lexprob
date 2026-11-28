@@ -168,7 +168,7 @@ rule rule_8_deficiency {{
   cite: ["Fed. R. Civ. P. 8(a)(2), 12(b)(6)", {json.dumps(IQBAL, ensure_ascii=False)}]
 }}
 
-rule rule_9b_deficiency {{
+rule rule_9b_deficiency overrides pleading_gate {{
   jurisdiction: "us.supreme"
   description: "A plausible claim still fails if the circumstances subject to Rule 9(b) are insufficiently particular."
   when: motion_pending and plausible_entitlement and requires_particularity and not particular_circumstances

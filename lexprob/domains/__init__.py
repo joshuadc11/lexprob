@@ -1,7 +1,10 @@
-"""Domain Pack plugin registry for lexprob."""
+"""Domain Pack plugin registry with automatic module discovery for lexprob."""
 
 from __future__ import annotations
 
+import importlib
+import inspect
+import pkgutil
 from typing import Dict, List
 
 from lexprob.domains.appellate import AppellatePack
@@ -40,20 +43,39 @@ def list_domain_packs() -> List[DomainPack]:
     return [_REGISTRY[k] for k in sorted(_REGISTRY.keys())]
 
 
-# Register built-in domain packs
-register_domain_pack(AppellatePack())
-register_domain_pack(CivilPleadingPack())
-register_domain_pack(ContractsPack())
-register_domain_pack(TortsPack())
+def discover_domain_packs() -> List[DomainPack]:
+    """Auto-discover and register every concrete DomainPack subclass under `lexprob.domains`."""
+    discovered: List[DomainPack] = []
+    for module_info in pkgutil.iter_modules(__path__):
+        mod_name = module_info.name
+        if mod_name.startswith("_") or mod_name == "base":
+            continue
+        mod = importlib.import_module(f"{__name__}.{mod_name}")
+        for _, obj in inspect.getmembers(mod, inspect.isclass):
+            if (
+                issubclass(obj, DomainPack)
+                and obj is not DomainPack
+                and not inspect.isabstract(obj)
+                and obj.__module__ == mod.__name__
+            ):
+                pack = obj()
+                register_domain_pack(pack)
+                discovered.append(pack)
+    return discovered
+
+
+# Auto-discover all domain packs on import (no manual registration needed for new packs!)
+discover_domain_packs()
 
 __all__ = [
     "AppellatePack",
     "CaseRecord",
     "CivilPleadingPack",
     "ContractsPack",
-    "TortsPack",
     "DomainPack",
+    "TortsPack",
     "_fit_beta_prior",
+    "discover_domain_packs",
     "fit_logistic_weights",
     "get_domain_pack",
     "list_domain_packs",

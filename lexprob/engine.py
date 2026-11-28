@@ -187,6 +187,7 @@ class SublemmaStats:
     ci_high: float  # 95th percentile (90% credible interval)
     cites: List[str] = field(default_factory=list)
     jurisdiction: str = ""
+    calibration_status: str = "calibrated"  # "prior_only", "preliminary", or "calibrated"
 
 
 @dataclass
@@ -241,6 +242,7 @@ class EvaluationResult:
                     "ci_high": round(sl.ci_high, 4),
                     "cites": sl.cites,
                     "jurisdiction": sl.jurisdiction,
+                    "calibration_status": sl.calibration_status,
                 }
                 for sl in self.sublemma_stats
             ],
@@ -606,6 +608,9 @@ def evaluate_scenario(
             ci_high=sublemma_summary[sl.name][2],
             cites=list(sl.cites),
             jurisdiction=sl.jurisdiction or domain_jur,
+            calibration_status=(
+                "prior_only" if sl.n_cases == 0 else "preliminary" if sl.n_cases < 10 else "calibrated"
+            ),
         )
         for sl in program.sublemmas
     ]

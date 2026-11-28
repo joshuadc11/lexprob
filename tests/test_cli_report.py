@@ -104,7 +104,7 @@ def test_cli_ingest_check_run_report(tmp_path: Path, capsys):
     audit_md = capsys.readouterr().out
     assert "| Kind | Name | Jurisdiction | Rule Type / Layer |" in audit_md
 
-    # 5b. Audit flags ungrounded declarations clearly
+    # 5b. Audit flags ungrounded & placeholder citations and returns exit code 1
     ungrounded_lex = tmp_path / "ungrounded.lex"
     ungrounded_lex.write_text(
         'domain Toy { outcomes: [yes, no] default_outcome: no }\n'
@@ -114,9 +114,26 @@ def test_cli_ingest_check_run_report(tmp_path: Path, capsys):
     )
     capsys.readouterr()
     rc = main(["audit", str(ungrounded_lex)])
-    assert rc == 0
+    assert rc == 1
     ug_out = capsys.readouterr().out
     assert "UNGROUNDED [!]" in ug_out
+
+    hyp_lex = tmp_path / "hypothetical.lex"
+    hyp_lex.write_text(
+        'domain ToyHyp { outcomes: [yes, no] default_outcome: no }\n'
+        'fact x: bool ~ bernoulli(0.5)\n'
+        'rule r1 { when: x yields: yes cite: ["Hypothetical"] }\n',
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+    rc = main(["audit", str(hyp_lex)])
+    assert rc == 1
+    hyp_out = capsys.readouterr().out
+    assert "MISSING_PINPOINT [!]" in hyp_out
+
+    # 5c. Report HTML sandbox iterates activeMoves in exact scenario order (not declaration order)
+    assert "let activeMoves = [...PROGRAM.initial_moves];" in html_text
+    assert "for (const mvName of activeMoves)" in html_text
 
 
 def test_cli_build_site(tmp_path: Path, capsys):
@@ -203,7 +220,7 @@ def test_cli_extends_across_commands(tmp_path: Path, capsys):
         '}\n'
         'fact err: bool ~ bernoulli(0.8)\n'
         'state abandoned: bool = false\n'
-        'sublemma is_plain { prob: 0.7 n_cases: 10 cite: ["Olano"] }\n'
+        'sublemma is_plain { prob: 0.7 n_cases: 10 cite: ["United States v. Olano, 507 U.S. 725, 734 (1993)"] }\n'
         'rule base_rev {\n'
         '  jurisdiction: "us.supreme"\n'
         '  when: err and not abandoned and is_plain\n'

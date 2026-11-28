@@ -194,7 +194,7 @@ def test_sublemma_static_errors_and_warnings():
 
     sublemma bad_prob {
       prob: 1.5
-      n_cases: 0
+      n_cases: -1
     }
 
     sublemma bad_prob {
@@ -494,3 +494,154 @@ def test_correlate_parsing_and_verification_errors():
     ecodes = {d.code for d in vr_bad.errors}
     assert "E062" in ecodes
     assert "E063" in ecodes
+
+
+def test_n_cases_zero_and_metadata_fields():
+    src = """
+    domain FloridaTorts {
+      jurisdiction: "us.fl.supreme"
+      outcomes: [liable, not_liable]
+      default_outcome: not_liable
+    }
+    sublemma breach_of_duty {
+      prob: 0.5
+      n_cases: 0
+      decider: "jury"
+      quote: "The question of breach is ordinarily one for the jury."
+      source_url: "https://www.courtlistener.com/opinion/example/"
+      cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 504 (Fla. 1992)"]
+    }
+    rule negligence_gate {
+      when: breach_of_duty
+      yields: liable
+      n_cases: 0
+      decider: judge
+      quote: "Duty is a minimal threshold legal requirement."
+      source_url: "https://www.courtlistener.com/opinion/example2/"
+      cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 502 (Fla. 1992)"]
+    }
+    """
+    prog = parse_lex(src)
+    assert prog.domain is not None
+    assert prog.domain.law_type == "state"  # auto-inferred from us.fl.supreme
+    assert prog.sublemmas[0].n_cases == 0
+    assert prog.sublemmas[0].decider == "jury"
+    assert "ordinarily one for the jury" in prog.sublemmas[0].quote
+    assert prog.sublemmas[0].source_url.startswith("https://")
+    assert prog.rules[0].n_cases == 0
+    assert prog.rules[0].decider == "judge"
+
+    vr = verify_program(prog)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+    assert len(vr.warnings) == 0
+
+
+def test_erie_state_law_supremacy_and_state_statutes():
+    # On state law (auto-inferred from us.fl.supreme), state supreme court is NOT outranked by SCOTUS,
+    # and enacted state statute (us.fl.stat) outranks state supreme court common law.
+    state_ok = """
+    domain FloridaStateLaw {
+      jurisdiction: "us.fl.supreme"
+      outcomes: [a, b]
+      default_outcome: b
+    }
+    fact x: bool ~ bernoulli(0.5)
+    rule scotus_dicta {
+      jurisdiction: "us.supreme"
+      when: x
+      yields: b
+      cite: ["SCOTUS Dicta"]
+    }
+    rule fl_supreme_rule overrides scotus_dicta {
+      jurisdiction: "us.fl.supreme"
+      when: x
+      yields: a
+      cite: ["Fla. Sup. Ct."]
+    }
+    rule fl_statute_rule overrides fl_supreme_rule {
+      jurisdiction: "us.fl.stat"
+      when: x
+      yields: a
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+    """
+    vr_ok = verify_program(parse_lex(state_ok))
+    assert vr_ok.ok, [str(d) for d in vr_ok.diagnostics]
+
+    # State supreme court overriding enacted state statute -> E047!
+    statute_violation = """
+    domain FloridaStatViolation {
+      jurisdiction: "us.fl.supreme"
+      outcomes: [a, b]
+      default_outcome: b
+    }
+    fact x: bool ~ bernoulli(0.5)
+    rule fl_statute {
+      jurisdiction: "us.fl.stat"
+      when: x
+      yields: b
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+    rule fl_court_override overrides fl_statute {
+      jurisdiction: "us.fl.supreme"
+      when: x
+      yields: a
+      cite: ["Fla. Sup. Ct."]
+    }
+    """
+    vr_stat = verify_program(parse_lex(statute_violation))
+    assert not vr_stat.ok
+    assert any(d.code == "E047" for d in vr_stat.errors)
+
+    # On federal law, state supreme court overriding SCOTUS -> E047!
+    fed_violation = """
+    domain FederalQuestion {
+      jurisdiction: "us.fl.supreme"
+      law_type: "federal"
+      outcomes: [a, b]
+      default_outcome: b
+    }
+    fact x: bool ~ bernoulli(0.5)
+    rule scotus_rule {
+      jurisdiction: "us.supreme"
+      when: x
+      yields: b
+      cite: ["SCOTUS"]
+    }
+    rule fl_override overrides scotus_rule {
+      jurisdiction: "us.fl.supreme"
+      when: x
+      yields: a
+      cite: ["Fla. Sup. Ct."]
+    }
+    """
+    vr_fed = verify_program(parse_lex(fed_violation))
+    assert not vr_fed.ok
+    assert any(d.code == "E047" for d in vr_fed.errors)
+
+
+def test_unranked_rule_collision_w004():
+    # Two rules sharing priority 0 with no overrides and compatible when -> W004
+    collide_src = """
+    domain Collide { outcomes: [a, b] default_outcome: b }
+    fact x: bool ~ bernoulli(0.5)
+    fact y: bool ~ bernoulli(0.5)
+    rule r1 { when: x yields: a cite: ["C1"] }
+    rule r2 { when: y yields: b cite: ["C2"] }
+    """
+    vr_col = verify_program(parse_lex(collide_src))
+    assert vr_col.ok
+    assert any(d.code == "W004" for d in vr_col.warnings)
+
+    # Contradictory when (x vs not x, or enum == "a" vs enum == "b") -> NO W004
+    clean_src = """
+    domain Disjoint { outcomes: [a, b] default_outcome: b }
+    fact x: bool ~ bernoulli(0.5)
+    fact kind: enum ~ categorical("alpha": 0.5, "beta": 0.5)
+    rule r1 { when: x and kind == "alpha" yields: a cite: ["C1"] }
+    rule r2 { when: x and kind == "beta" yields: b cite: ["C2"] }
+    rule r3 { when: not x yields: b cite: ["C3"] }
+    """
+    vr_clean = verify_program(parse_lex(clean_src))
+    assert vr_clean.ok
+    assert not any(d.code == "W004" for d in vr_clean.warnings)

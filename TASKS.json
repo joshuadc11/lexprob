@@ -34,7 +34,9 @@
         "Arizona v. Fulminante, 499 U.S. 279, 309-10 (1991)",
         "Steel Co. v. Citizens for a Better Environment, 523 U.S. 83, 94-95 (1998)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli ingest examples/appellate_corpus --pack appellate -o /tmp/appellate.lex && python3 -m lexprob.cli check /tmp/appellate.lex && python3 -m lexprob.cli audit /tmp/appellate.lex"
+      "verify_cmd": "python3 -m lexprob.cli ingest examples/appellate_corpus --pack appellate -o domains/appellate_federal.lex && python3 -m lexprob.cli check domains/appellate_federal.lex && python3 -m lexprob.cli audit domains/appellate_federal.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "contracts-model-restatement-skeleton",
@@ -50,7 +52,9 @@
         "Hamer v. Sidway, 124 N.Y. 538, 545 (1891)",
         "Williams v. Walker-Thomas Furniture Co., 350 F.2d 445, 449 (D.C. Cir. 1965)"
       ],
-      "verify_cmd": "python3 -c 'from pathlib import Path; from lexprob.domains import get_domain_pack; Path(\"/tmp/contracts.lex\").write_text(get_domain_pack(\"contracts\").compile_lex([]))' && python3 -m lexprob.cli check /tmp/contracts.lex && python3 -m lexprob.cli audit /tmp/contracts.lex"
+      "verify_cmd": "python3 -c 'from pathlib import Path; from lexprob.domains import get_domain_pack; Path(\"domains/contracts_model.lex\").write_text(get_domain_pack(\"contracts\").compile_lex([]))' && python3 -m lexprob.cli check domains/contracts_model.lex && python3 -m lexprob.cli audit domains/contracts_model.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "appellate-us-fed-cir11-calibrate",
@@ -64,7 +68,9 @@
         "United States v. Levy, 379 F.3d 1241, 1244 (11th Cir. 2004)",
         "United States v. Rodriguez, 398 F.3d 1291, 1298-1301 (11th Cir. 2005)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli ingest data/cir11_appellate --pack appellate --opinions-only --backend decision -o domains/appellate_cir11.lex && python3 -m lexprob.cli check domains/appellate_cir11.lex && python3 -m lexprob.cli audit domains/appellate_cir11.lex"
+      "verify_cmd": "python3 -m lexprob.cli ingest data/cir11_appellate --pack appellate --opinions-only --backend decision -o domains/appellate_cir11.lex && python3 -m lexprob.cli check domains/appellate_cir11.lex && python3 -m lexprob.cli audit domains/appellate_cir11.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "appellate-us-fed-cir7-split",
@@ -78,7 +84,9 @@
         "United States v. Giovannetti, 928 F.2d 225, 226-27 (7th Cir. 1991)",
         "United States v. Ford, 683 F.3d 761, 768-69 (7th Cir. 2012)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/appellate_cir7.lex && python3 -m lexprob.cli audit domains/appellate_cir7.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/appellate_cir7.lex && python3 -m lexprob.cli audit domains/appellate_cir7.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "contracts-us-ca-supreme-override",
@@ -93,7 +101,9 @@
         "Armendariz v. Foundation Health Psychcare Services, Inc., 24 Cal. 4th 83, 114 (2000)",
         "OTO, L.L.C. v. Kho, 8 Cal. 5th 111, 125-30 (2019)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/contracts_ca.lex && python3 -m lexprob.cli audit domains/contracts_ca.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/contracts_ca.lex && python3 -m lexprob.cli audit domains/contracts_ca.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "crimpro-fourth-amendment-us-const-skeleton",
@@ -110,7 +120,9 @@
         "United States v. Leon, 468 U.S. 897, 922-23 (1984)",
         "Utah v. Strieff, 579 U.S. 232, 237-39 (2016)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/fourth_amendment.lex && python3 -m lexprob.cli audit domains/fourth_amendment.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/fourth_amendment.lex && python3 -m lexprob.cli audit domains/fourth_amendment.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "civpro-rule12b6-us-supreme-skeleton",
@@ -125,7 +137,9 @@
         "Bell Atlantic Corp. v. Twombly, 550 U.S. 544, 555-57 (2007)",
         "Ashcroft v. Iqbal, 556 U.S. 662, 678-79 (2009)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/civpro_12b6.lex && python3 -m lexprob.cli audit domains/civpro_12b6.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/civpro_12b6.lex && python3 -m lexprob.cli audit domains/civpro_12b6.lex",
+      "claimed_by": null,
+      "pr": 2
     },
     {
       "id": "civpro-prelim-injunction-us-fed-dist-calibrate",
@@ -139,7 +153,9 @@
         "Fed. R. Civ. P. 65(a)",
         "Winter v. Natural Resources Defense Council, Inc., 555 U.S. 7, 20 (2008)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/civpro_injunction_dist.lex && python3 -m lexprob.cli audit domains/civpro_injunction_dist.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/civpro_injunction_dist.lex && python3 -m lexprob.cli audit domains/civpro_injunction_dist.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "evidence-daubert-us-supreme-skeleton",
@@ -154,7 +170,9 @@
         "Daubert v. Merrell Dow Pharmaceuticals, Inc., 509 U.S. 579, 592-94 (1993)",
         "Kumho Tire Co. v. Carmichael, 526 U.S. 137, 147-49 (1999)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/evidence_rule702.lex && python3 -m lexprob.cli audit domains/evidence_rule702.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence_rule702.lex && python3 -m lexprob.cli audit domains/evidence_rule702.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "torts-negligence-us-fl-supreme-skeleton",
@@ -169,7 +187,9 @@
         "McCain v. Florida Power Corp., 593 So. 2d 500, 502-04 (Fla. 1992)",
         "Restatement (Third) of Torts: Liability for Physical and Emotional Harm §§ 3, 6, 26, 29 (2010)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/torts_fl.lex && python3 -m lexprob.cli audit domains/torts_fl.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/torts_fl.lex && python3 -m lexprob.cli audit domains/torts_fl.lex",
+      "claimed_by": null,
+      "pr": 1
     },
     {
       "id": "torts-premises-us-fl-dca-calibrate",
@@ -183,7 +203,9 @@
         "Fla. Stat. § 768.0755",
         "Encarnacion v. Lifemark Hospitals of Florida, 211 So. 3d 275, 278 (Fla. 3d DCA 2017)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/torts_fl_dca.lex && python3 -m lexprob.cli audit domains/torts_fl_dca.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/torts_fl_dca.lex && python3 -m lexprob.cli audit domains/torts_fl_dca.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "corporate-fiduciary-us-de-supreme-skeleton",
@@ -199,7 +221,9 @@
         "Kahn v. M & F Worldwide Corp., 88 A.3d 635, 644 (Del. 2014)",
         "In re Match Group, Inc. Derivative Litigation, 315 A.3d 446, 462-64 (Del. 2024)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/corporate_de.lex && python3 -m lexprob.cli audit domains/corporate_de.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/corporate_de.lex && python3 -m lexprob.cli audit domains/corporate_de.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "admin-apa-us-supreme-skeleton",
@@ -215,7 +239,9 @@
         "West Virginia v. EPA, 597 U.S. 697, 721-24 (2022)",
         "Loper Bright Enterprises v. Raimondo, 603 U.S. 369, 391-96 (2024)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/admin_apa.lex && python3 -m lexprob.cli audit domains/admin_apa.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/admin_apa.lex && python3 -m lexprob.cli audit domains/admin_apa.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "conlaw-free-speech-us-const-skeleton",
@@ -230,7 +256,9 @@
         "Reed v. Town of Gilbert, 576 U.S. 155, 163-65 (2015)",
         "Ward v. Rock Against Racism, 491 U.S. 781, 791 (1989)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/conlaw_speech.lex && python3 -m lexprob.cli audit domains/conlaw_speech.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/conlaw_speech.lex && python3 -m lexprob.cli audit domains/conlaw_speech.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "property-takings-us-const-skeleton",
@@ -246,7 +274,9 @@
         "Lucas v. South Carolina Coastal Council, 505 U.S. 1003, 1015-19 (1992)",
         "Cedar Point Nursery v. Hassid, 594 U.S. 139, 149-52 (2021)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/property_takings.lex && python3 -m lexprob.cli audit domains/property_takings.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/property_takings.lex && python3 -m lexprob.cli audit domains/property_takings.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "ip-fair-use-us-supreme-skeleton",
@@ -261,7 +291,9 @@
         "Campbell v. Acuff-Rose Music, Inc., 510 U.S. 569, 577-79 (1994)",
         "Andy Warhol Foundation for the Visual Arts, Inc. v. Goldsmith, 598 U.S. 508, 527-33 (2023)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/ip_fair_use.lex && python3 -m lexprob.cli audit domains/ip_fair_use.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/ip_fair_use.lex && python3 -m lexprob.cli audit domains/ip_fair_use.lex",
+      "claimed_by": null,
+      "pr": null
     },
     {
       "id": "housing-eviction-us-ny-trial-state-override",
@@ -275,7 +307,9 @@
         "N.Y. Real Prop. Law § 235-b",
         "Park West Management Corp. v. Mitchell, 47 N.Y.2d 316, 327-29 (1979)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/property_ny_trial.lex && python3 -m lexprob.cli audit domains/property_ny_trial.lex"
+      "verify_cmd": "python3 -m lexprob.cli check domains/property_ny_trial.lex && python3 -m lexprob.cli audit domains/property_ny_trial.lex",
+      "claimed_by": null,
+      "pr": null
     }
   ]
 }

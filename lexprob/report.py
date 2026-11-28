@@ -123,6 +123,7 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
         )
 
     sublemma_stats = getattr(result, "sublemma_stats", None) or []
+    sl_decls = {sl.name: sl for sl in (getattr(program, "sublemmas", []) or [])}
     sublemma_section_html = ""
     sec_num = 2
     if sublemma_stats:
@@ -131,6 +132,19 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
             pct = sl.pass_rate * 100
             lo = sl.ci_low * 100
             hi = sl.ci_high * 100
+            decl = sl_decls.get(sl.name)
+            cal_status = getattr(sl, "calibration_status", "")
+            is_prior_only = cal_status == "prior_only" or (decl is not None and decl.expr is None and decl.n_cases == 0)
+            ci_block = (
+                '<span class="pill pill-prior">prior_only (n=0)</span>'
+                if is_prior_only
+                else f'<span class="ci-text">[{lo:.0f}–{hi:.0f}%]</span>'
+            )
+            whisker_html = (
+                ""
+                if is_prior_only
+                else f'<div class="ci-whisker" style="left:{lo:.1f}%; width:{max(0.4, hi - lo):.1f}%" title="90% Credible Interval: {lo:.1f}% – {hi:.1f}%"></div>'
+            )
             cites_html = (
                 "<div class=\"sl-cites\">"
                 + " &middot; ".join(html.escape(c) for c in sl.cites[:3])
@@ -145,9 +159,9 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
                     <div class="dist-label"><code>{html.escape(sl.name)}</code></div>
                     <div class="dist-bar-wrap">
                       <div class="dist-bar sublemma-bar" style="width:{pct:.1f}%"></div>
-                      <div class="ci-whisker" style="left:{lo:.1f}%; width:{max(0.4, hi - lo):.1f}%" title="90% Credible Interval: {lo:.1f}% – {hi:.1f}%"></div>
+                      {whisker_html}
                     </div>
-                    <div class="dist-num">{pct:5.1f}% <span class="ci-text">[{lo:.0f}–{hi:.0f}%]</span></div>
+                    <div class="dist-num">{pct:5.1f}% {ci_block}</div>
                   </div>
                   {cites_html}
                 </div>
@@ -386,6 +400,7 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
   .pill-fact {{ background: #E4EEF2; color: var(--slate); }}
   .pill-move {{ background: #F5E6E3; color: var(--accent); }}
   .pill-sublemma {{ background: #E4F0EB; color: var(--sage); }}
+  .pill-prior {{ background: #FBF3E0; color: #8A5D12; }}
   .mini-bar-track {{
     width: 110px;
     height: 8px;
@@ -545,7 +560,8 @@ function sigmoid(x) {{ return 1 / (1 + Math.exp(-x)); }}
 
 const factState = {{}};
 const sublemmaOverride = {{}};
-const moveState = new Set(PROGRAM.initial_moves);
+let activeMoves = [...PROGRAM.initial_moves];
+const movesByName = Object.fromEntries(PROGRAM.moves.map(m => [m.name, m]));
 
 PROGRAM.facts.forEach(f => {{
   const obs = PROGRAM.initial_obs[f.name];
@@ -622,9 +638,13 @@ function renderControls() {{
   PROGRAM.moves.forEach(m => {{
     const row = document.createElement("div");
     row.className = "ctrl";
-    row.innerHTML = `<label><input type="checkbox" ${{moveState.has(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
+    row.innerHTML = `<label><input type="checkbox" ${{activeMoves.includes(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
     row.querySelector("input").addEventListener("change", e => {{
-      if (e.target.checked) moveState.add(m.name); else moveState.delete(m.name);
+      if (e.target.checked) {{
+        if (!activeMoves.includes(m.name)) activeMoves.push(m.name);
+      }} else {{
+        activeMoves = activeMoves.filter(x => x !== m.name);
+      }}
       runSandbox();
     }});
     mc.appendChild(row);
@@ -642,11 +662,12 @@ function runSandbox() {{
   for (let i = 0; i < N; i++) {{
     const env = Object.assign({{}}, factState);
     PROGRAM.states.forEach(s => env[s.name] = s.initial);
-    PROGRAM.moves.forEach(m => {{
-      if (moveState.has(m.name) && evalExpr(m.precondition, env)) {{
+    for (const mvName of activeMoves) {{
+      const m = movesByName[mvName];
+      if (m && evalExpr(m.precondition, env)) {{
         Object.entries(m.sets).forEach(([k, ex]) => env[k] = evalExpr(ex, env));
       }}
-    }});
+    }}
     for (const sl of sublemmas) {{
       const ov = sublemmaOverride[sl.name];
       let val = false;

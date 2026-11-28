@@ -65,6 +65,14 @@ class Distribution:
 # Top-level Declarations
 # ---------------------------------------------------------------------------
 
+def _infer_law_type_from_jurisdiction(jurisdiction: str) -> str:
+    norm = jurisdiction.strip().lower()
+    parts = [p for p in norm.split(".") if p]
+    if len(parts) >= 3 and parts[0] == "us" and len(parts[1]) == 2 and parts[1].isalpha():
+        return "state"
+    return "federal"
+
+
 @dataclass
 class DomainDecl:
     name: str
@@ -73,7 +81,12 @@ class DomainDecl:
     description: str = ""
     jurisdiction: str = ""
     extends: Optional[str] = None
+    law_type: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
+
+    def __post_init__(self) -> None:
+        if not self.law_type:
+            self.law_type = _infer_law_type_from_jurisdiction(self.jurisdiction)
 
 
 @dataclass
@@ -132,6 +145,9 @@ class SublemmaDecl:
     cites: List[str] = field(default_factory=list)
     ungrounded: bool = False
     jurisdiction: str = ""
+    decider: str = ""
+    quote: str = ""
+    source_url: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 
@@ -151,6 +167,9 @@ class RuleDecl:
     cites: List[str] = field(default_factory=list)
     ungrounded: bool = False
     jurisdiction: str = ""
+    decider: str = ""
+    quote: str = ""
+    source_url: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 

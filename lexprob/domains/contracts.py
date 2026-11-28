@@ -424,12 +424,12 @@ class ContractsPack(DomainPack):
             uncon_samples, prior_weights=[2.5, 3.0], prior_bias=-3.1
         )
 
-        n_form = max(1, n_total)
-        n_no_contract = max(1, len(by_cat.get("no_contract", [])))
-        n_fraud = max(1, len(by_cat.get("fraud_rescission", [])))
-        n_ratified = max(1, len(by_cat.get("fraud_ratified", [])))
-        n_uncon = max(1, len(uncon_recs))
-        n_enforced = max(1, len(by_cat.get("enforced", [])))
+        n_form = n_total
+        n_no_contract = len(by_cat.get("no_contract", []))
+        n_fraud = len(by_cat.get("fraud_rescission", []))
+        n_ratified = len(by_cat.get("fraud_ratified", []))
+        n_uncon = len(uncon_recs)
+        n_enforced = len(by_cat.get("enforced", []))
 
         lines = [
             f"// Auto-compiled by lexprob (pack: contracts) from {n_total} legal documents.",

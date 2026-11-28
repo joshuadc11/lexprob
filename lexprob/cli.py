@@ -27,8 +27,10 @@ from lexprob.ingest import (
 )
 from lexprob.parser import ParseError, load_lex_file, parse_lex
 from lexprob.report import render_html_report
-from lexprob.site import build_site, collect_audit_entries
+from lexprob.site import build_site, collect_audit_entries, is_valid_primary_citation
 from lexprob.verifier import verify_program
+
+_is_valid_primary_citation = is_valid_primary_citation
 
 
 def _parse_override_kv(pairs: List[str]) -> Dict[str, Any]:
@@ -154,7 +156,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
     vr = verify_program(prog)
     rows = collect_audit_entries(prog)
     domain_name = prog.domain.name if prog.domain else "(unknown)"
-    ungrounded_names = [f"{r['kind']}:{r['name']}" for r in rows if not r["grounded"]]
+    failed_items = [f"{r['kind']}:{r['name']} ({r['status']})" for r in rows if not r["grounded"]]
+    ungrounded_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "UNGROUNDED"]
+    missing_pinpoint_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "MISSING_PINPOINT"]
+    audit_ok = vr.ok and not failed_items
 
     if args.json:
         print(
@@ -163,14 +168,17 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     "file": str(args.file),
                     "domain": domain_name,
                     "verified": vr.ok,
+                    "audit_ok": audit_ok,
                     "ungrounded_count": len(ungrounded_names),
+                    "missing_pinpoint_count": len(missing_pinpoint_names),
                     "ungrounded_items": ungrounded_names,
+                    "missing_pinpoint_items": missing_pinpoint_names,
                     "entries": rows,
                 },
                 indent=2,
             )
         )
-        return 0 if vr.ok else 1
+        return 0 if audit_ok else 1
 
     if args.markdown:
         print(f"## Doctrinal & Calibration Audit — `{domain_name}`\n")
@@ -178,39 +186,50 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print("| :--- | :--- | :--- | :--- | :---: | :---: | :--- |")
         for r in rows:
             jur = f"`{r['jurisdiction']}`" if r["jurisdiction"] else "—"
-            nc = f"`n={r['n_cases']}`" if r["n_cases"] is not None else "—"
-            status = "GROUNDED" if r["grounded"] else "**UNGROUNDED**"
+            if r["n_cases"] == 0:
+                nc = "`prior_only (n=0)`"
+            elif r["n_cases"] is not None:
+                nc = f"`n={r['n_cases']}`"
+            else:
+                nc = "—"
+            status = "GROUNDED" if r["status"] == "GROUNDED" else f"**{r['status']}**"
             cite_str = "; ".join(r["cites"]) if r["cites"] else "*(none)*"
             print(f"| `{r['kind']}` | `{r['name']}` | {jur} | {r['layer']} | {nc} | {status} | {cite_str} |")
-        return 0 if vr.ok else 1
+        return 0 if audit_ok else 1
 
     print(f"\n=== Doctrinal & Calibration Audit :: {domain_name} ===")
     print(
         f"File: {args.file}  |  Static Verification: {'OK' if vr.ok else 'FAILED'}  |  "
-        f"Declarations: {len(rows)}  |  Ungrounded: {len(ungrounded_names)}\n"
+        f"Declarations: {len(rows)}  |  Ungrounded: {len(ungrounded_names)}  |  "
+        f"Missing Pinpoint: {len(missing_pinpoint_names)}\n"
     )
     print(
         f"{'Kind':<9} {'Name':<30} {'Jurisdiction':<18} {'Type / Layer':<34} "
-        f"{'n_cases':<8} {'Status':<14} Pinpoint Citations"
+        f"{'n_cases':<10} {'Status':<18} Pinpoint Citations"
     )
-    print("-" * 140)
+    print("-" * 146)
     for r in rows:
         jur = r["jurisdiction"] or "-"
-        nc = f"n={r['n_cases']}" if r["n_cases"] is not None else "-"
-        status = "GROUNDED" if r["grounded"] else "UNGROUNDED [!]"
+        if r["n_cases"] == 0:
+            nc = "prior(0)"
+        elif r["n_cases"] is not None:
+            nc = f"n={r['n_cases']}"
+        else:
+            nc = "-"
+        status = "GROUNDED" if r["status"] == "GROUNDED" else f"{r['status']} [!]"
         cite_str = "; ".join(r["cites"][:3]) if r["cites"] else "(missing citation)"
         if len(r["cites"]) > 3:
             cite_str += f" (+{len(r['cites']) - 3} more)"
         print(
             f"{r['kind']:<9} {r['name']:<30} {jur:<18} {r['layer']:<34} "
-            f"{nc:<8} {status:<14} {cite_str}"
+            f"{nc:<10} {status:<18} {cite_str}"
         )
 
-    if ungrounded_names:
-        print(f"\nWARNING: {len(ungrounded_names)} ungrounded item(s): {', '.join(ungrounded_names)}\n")
+    if failed_items:
+        print(f"\nAUDIT FAILED: {len(failed_items)} item(s) lack valid pinpoint primary authority: {', '.join(failed_items)}\n")
     else:
         print(f"\nAUDIT PASS: All {len(rows)} moves, sublemmas, and rules cite primary legal authority.\n")
-    return 0 if vr.ok else 1
+    return 0 if audit_ok else 1
 
 
 def cmd_build_site(args: argparse.Namespace) -> int:

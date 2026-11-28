@@ -55,7 +55,7 @@ sublemma within_zone_of_risk {
     1.5 * defendant_created_risk,
     bias: -2.0
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 502-03 (Fla. 1992)"]
 }
 
@@ -68,7 +68,7 @@ sublemma breach_of_reasonable_care {
     -2.5 * precaution_burden,
     bias: -0.5
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["Clay Elec. Coop., Inc. v. Johnson, 873 So. 2d 1182, 1185 (Fla. 2003)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 3 (Am. L. Inst. 2010)"]
 }
 
@@ -79,7 +79,7 @@ sublemma factual_cause {
     5.0 * causal_proof_strength,
     bias: -2.75
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["Gooding v. Univ. Hosp. Bldg., Inc., 445 So. 2d 1015, 1018 (Fla. 1984)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 26 (Am. L. Inst. 2010)"]
 }
 
@@ -90,7 +90,7 @@ sublemma proximate_cause {
     -5.0 * harm_extraordinariness,
     bias: 3.0
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 502-04 (Fla. 1992)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 29 (Am. L. Inst. 2010)"]
 }
 
@@ -101,7 +101,7 @@ sublemma plaintiff_found_negligent {
     4.0 * plaintiff_carelessness,
     bias: -2.0
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["Fla. Stat. § 768.81(2) (2023)"]
 }
 
@@ -112,7 +112,7 @@ sublemma nonparty_fault_proven {
     4.0 * nonparty_fault_evidence,
     bias: -2.2
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["Fla. Stat. § 768.81(3)(a)2. (2023)"]
 }
 
@@ -137,7 +137,7 @@ rule no_duty_outside_zone_of_risk overrides elements_unproven, greater_fault_bar
   description: "Absent a foreseeable zone of risk, no legal duty exists and the claim fails as a matter of law; Florida keeps foreseeability in the duty element, displacing Restatement (Third) section 7."
   when: not within_zone_of_risk
   yields: defense_no_duty
-  n_cases: 1
+  n_cases: 0
   cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 502-03 (Fla. 1992)"]
 }
 
@@ -146,7 +146,7 @@ rule elements_unproven overrides greater_fault_bar, comparative_fault_reduction,
   description: "Where duty exists but breach, cause in fact, proximate cause, or actual damages is not established, judgment goes to the defendant."
   when: within_zone_of_risk and not negligence_established
   yields: defense_elements_unproven
-  n_cases: 1
+  n_cases: 0
   cite: ["Clay Elec. Coop., Inc. v. Johnson, 873 So. 2d 1182, 1185 (Fla. 2003)", "Gooding v. Univ. Hosp. Bldg., Inc., 445 So. 2d 1015, 1018 (Fla. 1984)"]
 }
 
@@ -155,7 +155,7 @@ rule greater_fault_bar overrides comparative_fault_reduction, full_recovery {
   description: "Under ch. 2023-15, a claimant found greater than 50 percent at fault for own harm may not recover any damages in a negligence action filed after the act took effect."
   when: negligence_established and greater_fault_bar_applies
   yields: barred_greater_fault
-  n_cases: 1
+  n_cases: 0
   cite: ["Fla. Stat. § 768.81(6) (2023)", "Ch. 2023-15, §§ 9, 30, Laws of Fla."]
 }
 
@@ -164,16 +164,16 @@ rule comparative_fault_reduction overrides full_recovery {
   description: "Pleaded claimant fault diminishes damages proportionately without barring recovery, and proven nonparty fault limits judgment to the defendant's own percentage; joint and several liability is abolished."
   when: negligence_established and ((comparative_fault_pleaded and plaintiff_found_negligent) or (nonparty_fault_pleaded and nonparty_fault_proven))
   yields: plaintiff_reduced_recovery
-  n_cases: 1
+  n_cases: 0
   cite: ["Fla. Stat. § 768.81(2) (2023)", "Fla. Stat. § 768.81(3) (2023)", "Fla. Stat. § 768.81(3)(a)2. (2023)"]
 }
 
-rule full_recovery {
+rule full_recovery overrides restatement_duty_without_foreseeability {
   jurisdiction: "us.fl.supreme"
   description: "Negligence established with no pleaded and proven comparative or nonparty fault: judgment for the full damages caused."
   when: negligence_established
   yields: plaintiff_full_recovery
-  n_cases: 1
+  n_cases: 0
   cite: ["Clay Elec. Coop., Inc. v. Johnson, 873 So. 2d 1182, 1185 (Fla. 2003)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 6 (Am. L. Inst. 2010)"]
 }
 
@@ -182,7 +182,7 @@ rule restatement_duty_without_foreseeability {
   description: "Persuasive model rule: an actor whose conduct creates a risk of physical harm ordinarily owes reasonable care, with foreseeability excluded from duty; displaced in Florida by the McCain zone-of-risk rule."
   when: not within_zone_of_risk and defendant_created_risk and breach_of_reasonable_care and factual_cause and proximate_cause and actual_damages
   yields: plaintiff_full_recovery
-  n_cases: 1
+  n_cases: 0
   cite: ["Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 7(a) & cmt. j (Am. L. Inst. 2010)"]
 }
 

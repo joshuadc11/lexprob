@@ -519,14 +519,14 @@ class AppellatePack(DomainPack):
             chapman_samples, prior_weights=[2.6, -2.2], prior_bias=0.65
         )
 
-        n_juris = max(1, len(by_cat.get("jurisdictional_defect", [])))
-        n_no_err = max(1, len(by_cat.get("no_error", [])))
-        n_struct = max(1, len(by_cat.get("structural_error", [])))
-        n_waiver = max(1, len(by_cat.get("waiver_bar", [])))
-        n_chapman = max(1, len(chapman_recs))
-        n_kotteakos = max(1, len(kotteakos_recs))
-        n_plain = max(1, len(plain_recs))
-        n_prej = max(1, len(prej_recs))
+        n_juris = len(by_cat.get("jurisdictional_defect", []))
+        n_no_err = len(by_cat.get("no_error", []))
+        n_struct = len(by_cat.get("structural_error", []))
+        n_waiver = len(by_cat.get("waiver_bar", []))
+        n_chapman = len(chapman_recs)
+        n_kotteakos = len(kotteakos_recs)
+        n_plain = len(plain_recs)
+        n_prej = len(prej_recs)
 
         all_lower_rules = (
             "waiver_bar, no_error_found, structural_error_rule, harmlessness_waived_by_appellee, "

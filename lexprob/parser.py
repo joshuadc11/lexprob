@@ -77,6 +77,10 @@ class Parser:
             "expr",
             "jurisdiction",
             "rho",
+            "decider",
+            "quote",
+            "source_url",
+            "law_type",
         }:
             return self.advance()
         raise ParseError(f"Expected identifier, got {tok.kind} ({tok.value!r})", tok.span)
@@ -124,6 +128,7 @@ class Parser:
         default_outcome: Optional[str] = None
         description = ""
         jurisdiction = ""
+        law_type = ""
         while self.peek().kind != "RBRACE":
             tok = self.peek()
             if tok.kind == "OUTCOMES":
@@ -142,6 +147,10 @@ class Parser:
                 self.advance()
                 self.expect("COLON")
                 jurisdiction = self.expect("STRING").value
+            elif tok.kind == "LAW_TYPE":
+                self.advance()
+                self.expect("COLON")
+                law_type = self.advance().value if self.peek().kind == "STRING" else self.expect_name().value
             else:
                 raise ParseError(f"Unexpected field {tok.value!r} in domain block", tok.span)
             self.match("COMMA", "SEMI")
@@ -153,6 +162,7 @@ class Parser:
             description=description,
             jurisdiction=jurisdiction,
             extends=extends,
+            law_type=law_type,
             span=kw.span,
         )
 
@@ -279,6 +289,9 @@ class Parser:
         cites: List[str] = []
         ungrounded = False
         jurisdiction = ""
+        decider = ""
+        quote = ""
+        source_url = ""
 
         while self.peek().kind != "RBRACE":
             tok = self.peek()
@@ -313,6 +326,18 @@ class Parser:
                 self.advance()
                 self.expect("COLON")
                 jurisdiction = self.expect("STRING").value
+            elif tok.kind == "DECIDER":
+                self.advance()
+                self.expect("COLON")
+                decider = self.advance().value if self.peek().kind == "STRING" else self.expect_name().value
+            elif tok.kind == "QUOTE":
+                self.advance()
+                self.expect("COLON")
+                quote = self.expect("STRING").value
+            elif tok.kind == "SOURCE_URL":
+                self.advance()
+                self.expect("COLON")
+                source_url = self.expect("STRING").value
             else:
                 raise ParseError(f"Unexpected field {tok.value!r} in sublemma block", tok.span)
             self.match("COMMA", "SEMI")
@@ -328,6 +353,9 @@ class Parser:
             cites=cites,
             ungrounded=ungrounded,
             jurisdiction=jurisdiction,
+            decider=decider,
+            quote=quote,
+            source_url=source_url,
             span=kw.span,
         )
 
@@ -381,6 +409,9 @@ class Parser:
         cites: List[str] = []
         ungrounded = False
         jurisdiction = ""
+        decider = ""
+        quote = ""
+        source_url = ""
 
         while self.peek().kind != "RBRACE":
             tok = self.peek()
@@ -434,6 +465,18 @@ class Parser:
                 self.advance()
                 self.expect("COLON")
                 jurisdiction = self.expect("STRING").value
+            elif tok.kind == "DECIDER":
+                self.advance()
+                self.expect("COLON")
+                decider = self.advance().value if self.peek().kind == "STRING" else self.expect_name().value
+            elif tok.kind == "QUOTE":
+                self.advance()
+                self.expect("COLON")
+                quote = self.expect("STRING").value
+            elif tok.kind == "SOURCE_URL":
+                self.advance()
+                self.expect("COLON")
+                source_url = self.expect("STRING").value
             else:
                 raise ParseError(f"Unexpected field {tok.value!r} in rule block", tok.span)
             self.match("COMMA", "SEMI")
@@ -457,6 +500,9 @@ class Parser:
             cites=cites,
             ungrounded=ungrounded,
             jurisdiction=jurisdiction,
+            decider=decider,
+            quote=quote,
+            source_url=source_url,
             span=kw.span,
         )
 
@@ -753,6 +799,7 @@ def _merge_programs(parent: Program, child: Program) -> Program:
             description=child.domain.description or parent.domain.description,
             jurisdiction=child.domain.jurisdiction or parent.domain.jurisdiction,
             extends=child.domain.extends,
+            law_type=child.domain.law_type or parent.domain.law_type,
             span=child.domain.span,
         )
     else:

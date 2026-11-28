@@ -373,3 +373,35 @@ def test_gaussian_copula_preserves_marginals_and_shifts_joint_probability():
     assert abs(p_indep - 0.25) < 0.03
     assert p_pos > p_indep + 0.09  # theoretical ~0.373 for rho=0.70
     assert p_neg < p_indep - 0.09  # theoretical ~0.127 for rho=-0.70
+
+
+def test_sublemma_calibration_status_prior_only_preliminary_calibrated():
+    src = """
+    domain CalStatus {
+      outcomes: [win, lose]
+      default_outcome: lose
+    }
+    sublemma uncalibrated { prob: 0.6 n_cases: 0 cite: ["C1"] }
+    sublemma prelim { prob: 0.6 n_cases: 5 cite: ["C2"] }
+    sublemma cal { prob: 0.6 n_cases: 12 cite: ["C3"] }
+    rule gate {
+      when: uncalibrated and prelim and cal
+      yields: win
+      cite: ["R1"]
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(
+        prog, n_epistemic=40, n_aleatoric=100, seed=42,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    st = {s.name: s for s in res.sublemma_stats}
+    assert st["uncalibrated"].calibration_status == "prior_only"
+    assert st["prelim"].calibration_status == "preliminary"
+    assert st["cal"].calibration_status == "calibrated"
+    # prior_only (n=0 -> wide spread) must have wider CI than calibrated (n=12)
+    assert (st["uncalibrated"].ci_high - st["uncalibrated"].ci_low) > (st["cal"].ci_high - st["cal"].ci_low)
+
+    d = res.to_dict()
+    statuses = {s["name"]: s["calibration_status"] for s in d["sublemma_stats"]}
+    assert statuses == {"uncalibrated": "prior_only", "prelim": "preliminary", "cal": "calibrated"}

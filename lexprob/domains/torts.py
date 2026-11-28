@@ -415,7 +415,7 @@ class TortsPack(DomainPack):
     ) -> str:
         dom = domain_name or self.default_domain_name
         n_total = len(records)
-        n_cases = max(1, n_total)
+        n_cases = n_total
 
         def bool_prior(key: str, default: float) -> float:
             vals = [bool(r.facts[key]) for r in records if key in r.facts]
@@ -459,7 +459,7 @@ class TortsPack(DomainPack):
             by_cat[r.rule_category].append(r)
 
         def rule_n(cat: str) -> int:
-            return max(1, len(by_cat.get(cat, [])))
+            return len(by_cat.get(cat, []))
 
         def cites_for(cat: str, primary: List[str]) -> str:
             seen = set(primary)
@@ -611,7 +611,7 @@ class TortsPack(DomainPack):
             f"  cite: {cites_for('comparative_reduction', [STAT_CONTRIB, STAT_APPORTION, STAT_NONPARTY_PROVE])}",
             "}",
             "",
-            "rule full_recovery {",
+            "rule full_recovery overrides restatement_duty_without_foreseeability {",
             fl,
             '  description: "Negligence established with no pleaded and proven comparative or nonparty fault: judgment for the full damages caused."',
             "  when: negligence_established",
@@ -625,7 +625,7 @@ class TortsPack(DomainPack):
             '  description: "Persuasive model rule: an actor whose conduct creates a risk of physical harm ordinarily owes reasonable care, with foreseeability excluded from duty; displaced in Florida by the McCain zone-of-risk rule."',
             "  when: not within_zone_of_risk and defendant_created_risk and breach_of_reasonable_care and factual_cause and proximate_cause and actual_damages",
             "  yields: plaintiff_full_recovery",
-            "  n_cases: 1",
+            "  n_cases: 0",
             f"  cite: {_cite_list([R3_DUTY])}",
             "}",
             "",

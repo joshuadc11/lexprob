@@ -35,12 +35,17 @@ jobs:
       - name: Run full test suite
         run: pytest -v
 
-      - name: Compile, check, and audit Appellate Review domain
+      - name: Compile, check, and audit Appellate Review + all domains/*.lex
         run: |
           mkdir -p _ci_out
           python -m lexprob.cli ingest examples/appellate_corpus -o _ci_out/appellate.lex --pack appellate
           python -m lexprob.cli check _ci_out/appellate.lex
           python -m lexprob.cli audit _ci_out/appellate.lex
+          for f in domains/*.lex; do
+            echo "=== Checking & Auditing $f ==="
+            python -m lexprob.cli check "$f"
+            python -m lexprob.cli audit "$f"
+          done
 
       - name: Build public formalization blueprint site
         run: python -m lexprob.cli build-site -o _site

@@ -76,6 +76,41 @@ def _slugify(name: str) -> str:
     return slug or "domain"
 
 
+_PLACEHOLDER_CITE_RE = re.compile(
+    r"^\s*(?:hypothetical|todo|tbd|placeholder|example|none|n/a)\b", re.IGNORECASE
+)
+_STATUTE_OR_RULE_CITE_RE = re.compile(
+    r"(?:§|\b(?:Rule|R\.|U\.S\.C\.|Stat\.|Const\.|U\.C\.C\.|Act|Ch\.|Restatement|C\.F\.R\.))\s*[0-9A-Za-z(]",
+    re.IGNORECASE,
+)
+_CASE_PINPOINT_RE = re.compile(
+    r"\b\d{1,4}\s+[A-Z][A-Za-z0-9.\s]{1,20}?\s+\d{1,5}(?:,\s*\d{1,5}(?:[-–]\d{1,5})?|\s+at\s+\d{1,5})"
+)
+
+
+def is_valid_primary_citation(cite: str) -> bool:
+    """Return True if `cite` is a valid Bluebook pinpoint primary authority (not a bare placeholder)."""
+    s = (cite or "").strip()
+    if not s or _PLACEHOLDER_CITE_RE.search(s):
+        return False
+    if _STATUTE_OR_RULE_CITE_RE.search(s) and re.search(r"\d", s):
+        return True
+    if _CASE_PINPOINT_RE.search(s):
+        return True
+    return False
+
+
+def _audit_citations_status(cites: List[str], ungrounded_flag: bool) -> Tuple[bool, bool, str]:
+    """Return (grounded, has_pinpoint, status_label) for a declaration's citations."""
+    if ungrounded_flag or not cites:
+        return False, False, "UNGROUNDED"
+    if any(_PLACEHOLDER_CITE_RE.search(c or "") for c in cites):
+        return True, False, "MISSING_PINPOINT"
+    if any(is_valid_primary_citation(c) for c in cites):
+        return True, True, "GROUNDED"
+    return True, False, "MISSING_PINPOINT"
+
+
 def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
     """Build structured doctrinal & calibration audit rows for moves, sublemmas, and rules."""
     dom_jur = getattr(program.domain, "jurisdiction", "") if program.domain else ""
@@ -83,7 +118,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
     for m in program.moves:
         cites = list(getattr(m, "cites", []) or [])
         jur = getattr(m, "jurisdiction", "") or dom_jur
-        ungrounded = bool(getattr(m, "ungrounded", False)) or not cites
+        grounded, has_pinpoint, status = _audit_citations_status(
+            cites, bool(getattr(m, "ungrounded", False))
+        )
         rows.append(
             {
                 "kind": "move",
@@ -91,7 +128,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": "Formal Skeleton (Procedural Move)",
                 "n_cases": None,
-                "grounded": not ungrounded,
+                "grounded": grounded and has_pinpoint,
+                "has_pinpoint": has_pinpoint,
+                "status": status,
                 "cites": cites,
                 "description": m.description,
             }
@@ -108,7 +147,7 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
             n_cases = None
         cites = list(sl.cites or [])
         jur = getattr(sl, "jurisdiction", "") or dom_jur
-        ungrounded = bool(sl.ungrounded) or not cites
+        grounded, has_pinpoint, status = _audit_citations_status(cites, bool(sl.ungrounded))
         rows.append(
             {
                 "kind": "sublemma",
@@ -116,7 +155,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": layer,
                 "n_cases": n_cases,
-                "grounded": not ungrounded,
+                "grounded": grounded and has_pinpoint,
+                "has_pinpoint": has_pinpoint,
+                "status": status,
                 "cites": cites,
                 "description": sl.description,
             }
@@ -133,7 +174,7 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
             n_cases = None
         cites = list(r.cites or [])
         jur = getattr(r, "jurisdiction", "") or dom_jur
-        ungrounded = bool(r.ungrounded) or not cites
+        grounded, has_pinpoint, status = _audit_citations_status(cites, bool(r.ungrounded))
         rows.append(
             {
                 "kind": "rule",
@@ -141,7 +182,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": layer,
                 "n_cases": n_cases,
-                "grounded": not ungrounded,
+                "grounded": grounded and has_pinpoint,
+                "has_pinpoint": has_pinpoint,
+                "status": status,
                 "cites": cites,
                 "description": r.description,
             }
@@ -190,6 +233,8 @@ def _render_dependency_svg(program: Program) -> str:
         jur = getattr(sl, "jurisdiction", "") or dom_jur or "—"
         if sl.expr is not None:
             fill, stroke, badge = "#EEF3F5", "#2E5266", "expr"
+        elif sl.n_cases == 0:
+            fill, stroke, badge = "#F9EAE7", "#9B3B2E", "prior_only (n=0)"
         elif sl.n_cases >= 10:
             fill, stroke, badge = "#E5F1EC", "#3B6E5C", f"n={sl.n_cases}"
         elif sl.n_cases >= 3:
@@ -448,11 +493,17 @@ def _render_domain_page(
     for e in entries:
         entries_by_name[e["name"]] = e
         jur_badge = f'<span class="pill pill-jur">{html.escape(e["jurisdiction"] or "—")}</span>'
-        nc = f'<code>n={e["n_cases"]}</code>' if e["n_cases"] is not None else "—"
+        if e["n_cases"] == 0:
+            nc = '<span class="pill pill-bounty">prior_only (n=0)</span>'
+        elif e["n_cases"] is not None:
+            nc = f'<code>n={e["n_cases"]}</code>'
+        else:
+            nc = "—"
+        st = e.get("status", "GROUNDED" if e["grounded"] else "UNGROUNDED")
         status = (
             '<span class="pill pill-ok">GROUNDED</span>'
-            if e["grounded"]
-            else '<span class="pill pill-warn">UNGROUNDED</span>'
+            if st == "GROUNDED"
+            else f'<span class="pill pill-warn">{html.escape(st)}</span>'
         )
         cites = "<br>".join(html.escape(c) for c in e["cites"]) if e["cites"] else "<em>(missing)</em>"
         audit_rows_html.append(
@@ -614,7 +665,8 @@ function sigmoid(x) {{ return 1 / (1 + Math.exp(-x)); }}
 
 const factState = {{}};
 const sublemmaOverride = {{}};
-const moveState = new Set(PROGRAM.initial_moves);
+let activeMoves = [...PROGRAM.initial_moves];
+const movesByName = Object.fromEntries(PROGRAM.moves.map(m => [m.name, m]));
 
 PROGRAM.facts.forEach(f => {{
   const obs = PROGRAM.initial_obs[f.name];
@@ -677,8 +729,15 @@ function renderControls() {{
   PROGRAM.moves.forEach(m => {{
     const row = document.createElement("div");
     row.className = "ctrl";
-    row.innerHTML = `<label><input type="checkbox" ${{moveState.has(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
-    row.querySelector("input").addEventListener("change", e => {{ if (e.target.checked) moveState.add(m.name); else moveState.delete(m.name); runSandbox(); }});
+    row.innerHTML = `<label><input type="checkbox" ${{activeMoves.includes(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
+    row.querySelector("input").addEventListener("change", e => {{
+      if (e.target.checked) {{
+        if (!activeMoves.includes(m.name)) activeMoves.push(m.name);
+      }} else {{
+        activeMoves = activeMoves.filter(x => x !== m.name);
+      }}
+      runSandbox();
+    }});
     mc.appendChild(row);
   }});
 }}
@@ -693,11 +752,12 @@ function runSandbox() {{
   for (let i = 0; i < N; i++) {{
     const env = Object.assign({{}}, factState);
     PROGRAM.states.forEach(s => env[s.name] = s.initial);
-    PROGRAM.moves.forEach(m => {{
-      if (moveState.has(m.name) && evalExpr(m.precondition, env)) {{
+    for (const mvName of activeMoves) {{
+      const m = movesByName[mvName];
+      if (m && evalExpr(m.precondition, env)) {{
         Object.entries(m.sets).forEach(([k, ex]) => env[k] = evalExpr(ex, env));
       }}
-    }});
+    }}
     for (const sl of sublemmas) {{
       const ov = sublemmaOverride[sl.name];
       let val = false;

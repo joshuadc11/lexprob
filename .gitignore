@@ -8,10 +8,11 @@ venv/
 dist/
 build/
 
-# Local downloaded corpora & scratch data (never commit raw Drive archives)
+# Local downloaded corpora & built static site (GitHub Actions builds _site for Pages)
 data/
 _ci_out/
 _site/
+site/
 
 # Local ad-hoc SCOTUS runs (keep clean benchmark corpus in examples/appellate_corpus/)
 examples/scotus_*
