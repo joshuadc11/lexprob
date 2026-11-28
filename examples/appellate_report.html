@@ -85,7 +85,7 @@
   }
   .dist-row {
     display: grid;
-    grid-template-columns: 210px 1fr 150px;
+    grid-template-columns: 230px 1fr 150px;
     gap: 14px;
     align-items: center;
     margin: 12px 0;
@@ -103,6 +103,18 @@
     transition: width 0.2s ease;
   }
   .target-row .dist-bar { background: var(--accent); }
+  .sublemma-bar { background: var(--sage); }
+  .sl-item {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .sl-item:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .sl-cites {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: -4px 0 4px 2px;
+  }
   .ci-whisker {
     position: absolute;
     top: 7px;
@@ -158,6 +170,7 @@
   }
   .pill-fact { background: #E4EEF2; color: var(--slate); }
   .pill-move { background: #F5E6E3; color: var(--accent); }
+  .pill-sublemma { background: #E4F0EB; color: var(--sage); }
   .mini-bar-track {
     width: 110px;
     height: 8px;
@@ -187,6 +200,14 @@
     font-size: 13.5px;
   }
   .ctrl label { cursor: pointer; }
+  .ctrl select {
+    font-size: 12.5px;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+  }
   .note {
     font-size: 13px;
     color: var(--muted);
@@ -199,7 +220,7 @@
   <header>
     <div class="kicker">LexProb Probabilistic Legal Verification Report</div>
     <h1>AppellateReview — Unpreserved Error Under Plain-Error Review (Olano)</h1>
-    <p class="subtitle">Federal appellate review: preservation, waiver, plain error (Olano), harmless error (Chapman/Kotteakos), and structural/jurisdictional exceptions.</p>
+    <p class="subtitle">Federal appellate review: preservation, waiver, plain error (Olano four-prong conjunctive skeleton), harmless error (Chapman/Kotteakos), and structural/jurisdictional exceptions.</p>
     <div class="meta-strip">
       <span><strong>Target Outcome:</strong> <code>reversed_remanded</code></span>
       <span><strong>Draws:</strong> 40 epistemic &times; 200 aleatoric</span>
@@ -213,10 +234,10 @@
             <div class="dist-row target-row">
               <div class="dist-label"><code>reversed_remanded</code></div>
               <div class="dist-bar-wrap">
-                <div class="dist-bar" style="width:45.9%"></div>
-                <div class="ci-whisker" style="left:28.0%; width:37.6%" title="90% Credible Interval: 28.0% – 65.5%"></div>
+                <div class="dist-bar" style="width:27.8%"></div>
+                <div class="ci-whisker" style="left:14.4%; width:26.7%" title="90% Credible Interval: 14.4% – 41.2%"></div>
               </div>
-              <div class="dist-num"> 45.9% <span class="ci-text">[28–66%]</span></div>
+              <div class="dist-num"> 27.8% <span class="ci-text">[14–41%]</span></div>
             </div>
             
             <div class="dist-row">
@@ -231,10 +252,10 @@
             <div class="dist-row">
               <div class="dist-label"><code>affirmed_forfeited</code></div>
               <div class="dist-bar-wrap">
-                <div class="dist-bar" style="width:54.1%"></div>
-                <div class="ci-whisker" style="left:34.5%; width:37.6%" title="90% Credible Interval: 34.5% – 72.0%"></div>
+                <div class="dist-bar" style="width:72.2%"></div>
+                <div class="ci-whisker" style="left:58.8%; width:26.7%" title="90% Credible Interval: 58.8% – 85.6%"></div>
               </div>
-              <div class="dist-num"> 54.1% <span class="ci-text">[34–72%]</span></div>
+              <div class="dist-num"> 72.2% <span class="ci-text">[59–86%]</span></div>
             </div>
             
             <div class="dist-row">
@@ -255,10 +276,64 @@
               <div class="dist-num">  0.0% <span class="ci-text">[0–0%]</span></div>
             </div>
             
-    <p class="note">Dark inner whiskers indicate the 90% epistemic credible interval reflecting corpus sample size (<code>n_cases</code>) on each calibrated rule.</p>
+    <p class="note">Dark inner whiskers indicate the 90% epistemic credible interval reflecting corpus sample size (<code>n_cases</code>) on each calibrated rule or sublemma.</p>
   </div>
 
-  <h2>2. Move-by-Move Probability Trajectory</h2>
+  <h2>2. Formal Skeleton &mdash; Sublemma Pass Rates</h2>
+  <div class="card">
+    
+                <div class="sl-item">
+                  <div class="dist-row sublemma-row">
+                    <div class="dist-label"><code>error_is_plain</code></div>
+                    <div class="dist-bar-wrap">
+                      <div class="dist-bar sublemma-bar" style="width:89.6%"></div>
+                      <div class="ci-whisker" style="left:79.8%; width:16.7%" title="90% Credible Interval: 79.8% – 96.5%"></div>
+                    </div>
+                    <div class="dist-num"> 89.6% <span class="ci-text">[80–97%]</span></div>
+                  </div>
+                  <div class="sl-cites">Fed. R. Crim. P. 52(b) &middot; United States v. Olano, 507 U.S. 725, 734 (1993) &middot; Henderson v. United States, 568 U.S. 266, 273 (2013)</div>
+                </div>
+                
+                <div class="sl-item">
+                  <div class="dist-row sublemma-row">
+                    <div class="dist-label"><code>affects_substantial_rights</code></div>
+                    <div class="dist-bar-wrap">
+                      <div class="dist-bar sublemma-bar" style="width:52.1%"></div>
+                      <div class="ci-whisker" style="left:37.7%; width:29.3%" title="90% Credible Interval: 37.7% – 67.0%"></div>
+                    </div>
+                    <div class="dist-num"> 52.1% <span class="ci-text">[38–67%]</span></div>
+                  </div>
+                  <div class="sl-cites">Fed. R. Crim. P. 52(a)-(b) &middot; Kotteakos v. United States, 328 U.S. 750, 776 (1946) &middot; United States v. Dominguez Benitez, 542 U.S. 74, 81-82 (2004)</div>
+                </div>
+                
+                <div class="sl-item">
+                  <div class="dist-row sublemma-row">
+                    <div class="dist-label"><code>impugns_fairness_integrity</code></div>
+                    <div class="dist-bar-wrap">
+                      <div class="dist-bar sublemma-bar" style="width:55.2%"></div>
+                      <div class="ci-whisker" style="left:35.5%; width:37.6%" title="90% Credible Interval: 35.5% – 73.0%"></div>
+                    </div>
+                    <div class="dist-num"> 55.2% <span class="ci-text">[35–73%]</span></div>
+                  </div>
+                  <div class="sl-cites">United States v. Olano, 507 U.S. 725, 736 (1993) &middot; Rosales-Mireles v. United States, 585 U.S. 129, 135 (2018) &middot; United States v. Marcus, 560 U.S. 258 (2010)</div>
+                </div>
+                
+                <div class="sl-item">
+                  <div class="dist-row sublemma-row">
+                    <div class="dist-label"><code>chapman_not_harmless</code></div>
+                    <div class="dist-bar-wrap">
+                      <div class="dist-bar sublemma-bar" style="width:66.0%"></div>
+                      <div class="ci-whisker" style="left:48.7%; width:34.3%" title="90% Credible Interval: 48.7% – 83.0%"></div>
+                    </div>
+                    <div class="dist-num"> 66.0% <span class="ci-text">[49–83%]</span></div>
+                  </div>
+                  <div class="sl-cites">Chapman v. California, 386 U.S. 18, 24 (1967) &middot; Neder v. United States, 527 U.S. 1, 15 (1999) &middot; Chapman v. California, 386 U.S. 18 (1967)</div>
+                </div>
+                
+    <p class="note">Each probabilistic sublemma evaluates an open-textured legal prong as a Boolean leaf inside the strict formal deductive skeleton. Dark whiskers show the 90% epistemic credible interval.</p>
+  </div>
+
+  <h2>3. Move-by-Move Probability Trajectory</h2>
   <div class="card">
     <table>
       <thead>
@@ -276,15 +351,15 @@
             <tr>
               <td><strong>1. raise_in_opening_brief</strong></td>
               <td><span class="pill">appellant</span></td>
-              <td class="num">44.2%</td>
-              <td><code>affirmed_forfeited</code> (55.8%)</td>
+              <td class="num">24.8%</td>
+              <td><code>affirmed_forfeited</code> (75.2%)</td>
             </tr>
             
       </tbody>
     </table>
   </div>
 
-  <h2>3. Counterfactual Sensitivity Analysis</h2>
+  <h2>4. Counterfactual Sensitivity Analysis</h2>
   <div class="card">
     <table>
       <thead>
@@ -293,57 +368,71 @@
       <tbody>
         
             <tr>
-              <td><span class="pill pill-move">move</span> <code>affirmatively_consent</code></td>
-              <td>Effect of adding move &#x27;affirmatively_consent&#x27;</td>
-              <td class="num neg">-44.2 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar neg" style="width:44.2%"></div></div></td>
+              <td><span class="pill pill-sublemma">sublemma</span> <code>impugns_fairness_integrity</code></td>
+              <td>Flip sublemma &#x27;impugns_fairness_integrity&#x27; from false -&gt; true</td>
+              <td class="num pos">+51.1 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:51.1%"></div></div></td>
             </tr>
             
             <tr>
-              <td><span class="pill pill-move">move</span> <code>raise_in_opening_brief</code></td>
-              <td>Effect of including move &#x27;raise_in_opening_brief&#x27; (vs. omitting it)</td>
-              <td class="num pos">+44.2 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:44.2%"></div></div></td>
+              <td><span class="pill pill-sublemma">sublemma</span> <code>affects_substantial_rights</code></td>
+              <td>Flip sublemma &#x27;affects_substantial_rights&#x27; from false -&gt; true</td>
+              <td class="num pos">+43.6 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:43.6%"></div></div></td>
             </tr>
             
             <tr>
               <td><span class="pill pill-fact">fact</span> <code>prejudice_strength</code></td>
               <td>Shift &#x27;prejudice_strength&#x27; from 0.10 -&gt; 0.90</td>
-              <td class="num pos">+41.0 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:41.0%"></div></div></td>
-            </tr>
-            
-            <tr>
-              <td><span class="pill pill-fact">fact</span> <code>fairness_integrity_impact</code></td>
-              <td>Shift &#x27;fairness_integrity_impact&#x27; from 0.10 -&gt; 0.90</td>
-              <td class="num pos">+32.4 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:32.4%"></div></div></td>
-            </tr>
-            
-            <tr>
-              <td><span class="pill pill-fact">fact</span> <code>government_evidence_strength</code></td>
-              <td>Shift &#x27;government_evidence_strength&#x27; from 0.10 -&gt; 0.90</td>
-              <td class="num neg">-25.2 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar neg" style="width:25.2%"></div></div></td>
+              <td class="num pos">+37.1 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:37.1%"></div></div></td>
             </tr>
             
             <tr>
               <td><span class="pill pill-move">move</span> <code>timely_objection</code></td>
               <td>Effect of adding move &#x27;timely_objection&#x27;</td>
-              <td class="num pos">+2.8 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:2.8%"></div></div></td>
+              <td class="num pos">+24.6 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:24.6%"></div></div></td>
             </tr>
             
             <tr>
-              <td><span class="pill pill-move">move</span> <code>raise_in_reply_brief_only</code></td>
-              <td>Effect of adding move &#x27;raise_in_reply_brief_only&#x27;</td>
-              <td class="num pos">+0.0 pp</td>
-              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:0.0%"></div></div></td>
+              <td><span class="pill pill-move">move</span> <code>affirmatively_consent</code></td>
+              <td>Effect of adding move &#x27;affirmatively_consent&#x27;</td>
+              <td class="num neg">-23.8 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar neg" style="width:23.8%"></div></div></td>
             </tr>
             
             <tr>
-              <td><span class="pill pill-move">move</span> <code>appellee_forfeits_harmlessness</code></td>
-              <td>Effect of adding move &#x27;appellee_forfeits_harmlessness&#x27;</td>
+              <td><span class="pill pill-move">move</span> <code>raise_in_opening_brief</code></td>
+              <td>Effect of including move &#x27;raise_in_opening_brief&#x27; (vs. omitting it)</td>
+              <td class="num pos">+23.8 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:23.8%"></div></div></td>
+            </tr>
+            
+            <tr>
+              <td><span class="pill pill-sublemma">sublemma</span> <code>error_is_plain</code></td>
+              <td>Flip sublemma &#x27;error_is_plain&#x27; from false -&gt; true</td>
+              <td class="num pos">+23.2 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:23.2%"></div></div></td>
+            </tr>
+            
+            <tr>
+              <td><span class="pill pill-fact">fact</span> <code>fairness_integrity_impact</code></td>
+              <td>Shift &#x27;fairness_integrity_impact&#x27; from 0.10 -&gt; 0.90</td>
+              <td class="num pos">+21.8 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:21.8%"></div></div></td>
+            </tr>
+            
+            <tr>
+              <td><span class="pill pill-fact">fact</span> <code>government_evidence_strength</code></td>
+              <td>Shift &#x27;government_evidence_strength&#x27; from 0.10 -&gt; 0.90</td>
+              <td class="num neg">-17.8 pp</td>
+              <td><div class="mini-bar-track"><div class="mini-bar neg" style="width:17.8%"></div></div></td>
+            </tr>
+            
+            <tr>
+              <td><span class="pill pill-sublemma">sublemma</span> <code>chapman_not_harmless</code></td>
+              <td>Flip sublemma &#x27;chapman_not_harmless&#x27; from false -&gt; true</td>
               <td class="num pos">+0.0 pp</td>
               <td><div class="mini-bar-track"><div class="mini-bar pos" style="width:0.0%"></div></div></td>
             </tr>
@@ -352,7 +441,7 @@
     </table>
   </div>
 
-  <h2>4. Rule Provenance &amp; Legal Authorities</h2>
+  <h2>5. Rule Provenance &amp; Legal Authorities</h2>
   <div class="card">
     <table>
       <thead>
@@ -362,43 +451,51 @@
         
             <tr>
               <td><code>affirmed_forfeited</code></td>
-              <td><code>plain_error_review (else)</code></td>
-              <td class="num">54.1%</td>
-              <td class="cite-cell">United States v. Marcus, 560 U.S. 258 (2010)<br>Rosales-Mireles v. United States, 585 U.S. 129 (2018)<br>Puckett v. United States, 556 U.S. 129 (2009)<br>Greer v. United States, 593 U.S. 503 (2021)<br>Molina-Martinez v. United States, 578 U.S. 189 (2016)<br>Henderson v. United States, 568 U.S. 266 (2013)</td>
+              <td><code>plain_error_forfeited</code></td>
+              <td class="num">72.2%</td>
+              <td class="cite-cell">Fed. R. Crim. P. 52(b)<br>United States v. Olano, 507 U.S. 725, 732-36 (1993)</td>
             </tr>
             
             <tr>
               <td><code>reversed_remanded</code></td>
-              <td><code>plain_error_review</code></td>
-              <td class="num">45.9%</td>
-              <td class="cite-cell">United States v. Marcus, 560 U.S. 258 (2010)<br>Rosales-Mireles v. United States, 585 U.S. 129 (2018)<br>Puckett v. United States, 556 U.S. 129 (2009)<br>Greer v. United States, 593 U.S. 503 (2021)<br>Molina-Martinez v. United States, 578 U.S. 189 (2016)<br>Henderson v. United States, 568 U.S. 266 (2013)</td>
+              <td><code>plain_error_reversal</code></td>
+              <td class="num">27.8%</td>
+              <td class="cite-cell">Fed. R. Crim. P. 52(b)<br>United States v. Olano, 507 U.S. 725, 732-36 (1993)<br>Puckett v. United States, 556 U.S. 129, 135 (2009)</td>
             </tr>
             
       </tbody>
     </table>
   </div>
 
-  <h2>5. Interactive &ldquo;What-If&rdquo; Sandbox</h2>
+  <h2>6. Interactive &ldquo;What-If&rdquo; Sandbox</h2>
   <div class="card">
-    <p class="note" style="margin-top:0">Toggle facts, adjust continuous factor sliders, or add/remove procedural moves to recompute the outcome distribution live in your browser (1,500 Monte Carlo draws per update).</p>
+    <p class="note" style="margin-top:0">Toggle facts, adjust continuous factor sliders, override formal-skeleton sublemmas, or add/remove procedural moves to recompute the outcome distribution live in your browser (1,500 Monte Carlo draws per update).</p>
     <div class="sandbox-grid">
       <div>
         <h3 style="margin-top:0;font-size:15px;">Facts &amp; Factors</h3>
         <div id="fact-controls"></div>
+        <div id="sublemma-controls-wrap" style="display:none;">
+          <h3 style="margin-top:18px;font-size:15px;">Sublemma Overrides</h3>
+          <div id="sublemma-controls"></div>
+        </div>
         <h3 style="margin-top:18px;font-size:15px;">Procedural Moves</h3>
         <div id="move-controls"></div>
       </div>
       <div>
         <h3 style="margin-top:0;font-size:15px;">Live Outcome Distribution</h3>
         <div id="live-results"></div>
+        <div id="live-sublemmas-wrap" style="display:none;margin-top:20px;">
+          <h3 style="margin-top:0;font-size:15px;">Live Sublemma Pass Rates</h3>
+          <div id="live-sublemmas"></div>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const PROGRAM = {"domain": "AppellateReview", "outcomes": ["reversed_remanded", "affirmed_harmless", "affirmed_forfeited", "affirmed_waived", "dismissed_jurisdiction"], "default_outcome": "affirmed_harmless", "facts": [{"name": "error_occurred", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.889], "description": ""}, {"name": "error_is_constitutional", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.278], "description": ""}, {"name": "error_is_structural", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.111], "description": ""}, {"name": "error_is_jurisdictional", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.111], "description": ""}, {"name": "error_obviousness", "type": "float", "prior_kind": "beta", "prior_params": [6.45, 3.46], "description": ""}, {"name": "prejudice_strength", "type": "float", "prior_kind": "beta", "prior_params": [1.19, 1.0], "description": ""}, {"name": "fairness_integrity_impact", "type": "float", "prior_kind": "beta", "prior_params": [3.62, 3.73], "description": ""}, {"name": "government_evidence_strength", "type": "float", "prior_kind": "beta", "prior_params": [2.42, 1.65], "description": ""}], "states": [{"name": "preserved", "type": "bool", "initial": false}, {"name": "waived", "type": "bool", "initial": false}, {"name": "invited_error", "type": "bool", "initial": false}, {"name": "briefed_on_appeal", "type": "bool", "initial": false}, {"name": "raised_in_reply_only", "type": "bool", "initial": false}, {"name": "harmlessness_forfeited", "type": "bool", "initial": false}], "moves": [{"name": "timely_objection", "actor": "appellant", "description": "Appellant lodges a contemporaneous, specific objection on the record at trial.", "precondition": null, "sets": {"preserved": {"t": "lit", "v": true}}}, {"name": "affirmatively_consent", "actor": "appellant", "description": "Appellant intentionally relinquishes a known right or invites the challenged ruling.", "precondition": null, "sets": {"waived": {"t": "lit", "v": true}, "invited_error": {"t": "lit", "v": true}, "preserved": {"t": "lit", "v": false}}}, {"name": "raise_in_opening_brief", "actor": "appellant", "description": "Appellant squarely presents and argues the issue in the opening appellate brief.", "precondition": null, "sets": {"briefed_on_appeal": {"t": "lit", "v": true}}}, {"name": "raise_in_reply_brief_only", "actor": "appellant", "description": "Appellant omits the issue from the opening brief and raises it for the first time in reply.", "precondition": {"t": "un", "op": "not", "a": {"t": "id", "n": "briefed_on_appeal"}}, "sets": {"raised_in_reply_only": {"t": "lit", "v": true}, "waived": {"t": "lit", "v": true}}}, {"name": "appellee_forfeits_harmlessness", "actor": "appellee", "description": "Government/appellee fails to argue harmless error in its response brief.", "precondition": null, "sets": {"harmlessness_forfeited": {"t": "lit", "v": true}}}], "rules": [{"name": "jurisdictional_defect", "when": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "error_is_jurisdictional"}}, "overrides": ["waiver_bar", "structural_error_rule", "harmless_error_constitutional", "harmless_error_nonconstitutional", "plain_error_review"], "sets": {}, "yields": "dismissed_jurisdiction", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["Steel Co. v. Citizens for a Better Environment, 523 U.S. 83 (1998)"]}, {"name": "no_error_found", "when": {"t": "un", "op": "not", "a": {"t": "id", "n": "error_occurred"}}, "overrides": ["structural_error_rule", "harmless_error_constitutional", "harmless_error_nonconstitutional", "plain_error_review"], "sets": {}, "yields": "affirmed_harmless", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["United States v. Frazier, 387 F.3d 1244 (11th Cir. 2004) (en banc)"]}, {"name": "waiver_bar", "when": {"t": "bin", "op": "or", "l": {"t": "bin", "op": "or", "l": {"t": "id", "n": "waived"}, "r": {"t": "id", "n": "invited_error"}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "briefed_on_appeal"}}}, "overrides": ["structural_error_rule", "harmless_error_constitutional", "harmless_error_nonconstitutional", "plain_error_review"], "sets": {}, "yields": "affirmed_waived", "else_yields": null, "prob": null, "weigh": null, "n_cases": 2, "cites": ["United States v. Silvestri, 409 F.3d 1311 (11th Cir. 2005)", "United States v. Levy, 379 F.3d 1241 (11th Cir. 2004)"]}, {"name": "structural_error_rule", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "error_is_structural"}}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "overrides": ["harmless_error_constitutional", "harmless_error_nonconstitutional", "plain_error_review"], "sets": {}, "yields": "reversed_remanded", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["Arizona v. Fulminante, 499 U.S. 279 (1991)"]}, {"name": "harmlessness_waived_by_appellee", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "harmlessness_forfeited"}}, "overrides": ["harmless_error_constitutional", "harmless_error_nonconstitutional"], "sets": {}, "yields": "reversed_remanded", "else_yields": "affirmed_harmless", "prob": 0.82, "weigh": null, "n_cases": 5, "cites": ["United States v. Giovannetti, 928 F.2d 225 (7th Cir. 1991)"]}, {"name": "harmless_error_constitutional", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "error_is_constitutional"}}, "overrides": [], "sets": {}, "yields": "reversed_remanded", "else_yields": "affirmed_harmless", "prob": null, "weigh": {"bias": 0.589, "terms": [{"w": 2.82, "expr": {"t": "id", "n": "prejudice_strength"}}, {"w": -2.468, "expr": {"t": "id", "n": "government_evidence_strength"}}]}, "n_cases": 3, "cites": ["Chapman v. California, 386 U.S. 18 (1967)", "Delaware v. Van Arsdall, 475 U.S. 673 (1986) (on remand)", "United States v. Dominguez Benitez (cf. Crawford Confrontation Clause Appeal), 412 F.3d 901 (9th Cir. 2005)"]}, {"name": "harmless_error_nonconstitutional", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "error_is_constitutional"}}}, "overrides": [], "sets": {}, "yields": "reversed_remanded", "else_yields": "affirmed_harmless", "prob": null, "weigh": {"bias": 0.119, "terms": [{"w": 2.608, "expr": {"t": "id", "n": "prejudice_strength"}}, {"w": -2.36, "expr": {"t": "id", "n": "government_evidence_strength"}}]}, "n_cases": 2, "cites": ["Kotteakos v. United States, 328 U.S. 750 (1946)", "United States v. Lane, 474 U.S. 438 (1986)"]}, {"name": "plain_error_review", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "preserved"}}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "waived"}}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "overrides": [], "sets": {}, "yields": "reversed_remanded", "else_yields": "affirmed_forfeited", "prob": null, "weigh": {"bias": -3.081, "terms": [{"w": 1.666, "expr": {"t": "id", "n": "error_obviousness"}}, {"w": 2.7, "expr": {"t": "id", "n": "prejudice_strength"}}, {"w": 2.062, "expr": {"t": "id", "n": "fairness_integrity_impact"}}, {"w": -1.805, "expr": {"t": "id", "n": "government_evidence_strength"}}]}, "n_cases": 6, "cites": ["United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)", "Greer v. United States, 593 U.S. 503 (2021)", "Molina-Martinez v. United States, 578 U.S. 189 (2016)", "Henderson v. United States, 568 U.S. 266 (2013)"]}], "initial_moves": ["raise_in_opening_brief"], "initial_obs": {"error_occurred": "True", "error_is_constitutional": "False", "error_is_structural": "False", "error_is_jurisdictional": "False", "error_obviousness": "0.8"}};
-const INITIAL_RESULT = {"domain_name": "AppellateReview", "scenario_name": "Unpreserved Error Under Plain-Error Review (Olano)", "target_outcome": "reversed_remanded", "n_epistemic_draws": 40, "n_aleatoric_draws": 200, "moves_executed": ["raise_in_opening_brief"], "observations_summary": {"error_occurred": "True", "error_is_constitutional": "False", "error_is_structural": "False", "error_is_jurisdictional": "False", "error_obviousness": "0.8"}, "outcomes": [{"outcome": "reversed_remanded", "mean": 0.4593, "ci_low": 0.2795, "ci_high": 0.6552}, {"outcome": "affirmed_harmless", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}, {"outcome": "affirmed_forfeited", "mean": 0.5407, "ci_low": 0.3448, "ci_high": 0.7205}, {"outcome": "affirmed_waived", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}, {"outcome": "dismissed_jurisdiction", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}], "trajectory": [{"step_index": 0, "move_name": null, "actor": "baseline", "applied_rate": 1.0, "distribution": {"reversed_remanded": 0.0, "affirmed_harmless": 0.0, "affirmed_forfeited": 0.0, "affirmed_waived": 1.0, "dismissed_jurisdiction": 0.0}}, {"step_index": 1, "move_name": "raise_in_opening_brief", "actor": "appellant", "applied_rate": 1.0, "distribution": {"reversed_remanded": 0.4415, "affirmed_harmless": 0.0, "affirmed_forfeited": 0.5585, "affirmed_waived": 0.0, "dismissed_jurisdiction": 0.0}}], "provenance": [{"outcome": "affirmed_forfeited", "rule_name": "plain_error_review (else)", "share_of_total": 0.5407, "share_of_outcome": 1.0, "cites": ["United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)", "Greer v. United States, 593 U.S. 503 (2021)", "Molina-Martinez v. United States, 578 U.S. 189 (2016)", "Henderson v. United States, 568 U.S. 266 (2013)"]}, {"outcome": "reversed_remanded", "rule_name": "plain_error_review", "share_of_total": 0.4592, "share_of_outcome": 1.0, "cites": ["United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)", "Greer v. United States, 593 U.S. 503 (2021)", "Molina-Martinez v. United States, 578 U.S. 189 (2016)", "Henderson v. United States, 568 U.S. 266 (2013)"]}], "sensitivity": [{"kind": "move", "name": "affirmatively_consent", "description": "Effect of adding move 'affirmatively_consent'", "target_outcome": "reversed_remanded", "delta": -0.4415, "low_prob": 0.4415, "high_prob": 0.0}, {"kind": "move", "name": "raise_in_opening_brief", "description": "Effect of including move 'raise_in_opening_brief' (vs. omitting it)", "target_outcome": "reversed_remanded", "delta": 0.4415, "low_prob": 0.0, "high_prob": 0.4415}, {"kind": "fact", "name": "prejudice_strength", "description": "Shift 'prejudice_strength' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": 0.41, "low_prob": 0.1977, "high_prob": 0.6077}, {"kind": "fact", "name": "fairness_integrity_impact", "description": "Shift 'fairness_integrity_impact' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": 0.3238, "low_prob": 0.3215, "high_prob": 0.6454}, {"kind": "fact", "name": "government_evidence_strength", "description": "Shift 'government_evidence_strength' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": -0.2515, "low_prob": 0.6323, "high_prob": 0.3808}, {"kind": "move", "name": "timely_objection", "description": "Effect of adding move 'timely_objection'", "target_outcome": "reversed_remanded", "delta": 0.0277, "low_prob": 0.4415, "high_prob": 0.4692}, {"kind": "move", "name": "raise_in_reply_brief_only", "description": "Effect of adding move 'raise_in_reply_brief_only'", "target_outcome": "reversed_remanded", "delta": 0.0, "low_prob": 0.4415, "high_prob": 0.4415}, {"kind": "move", "name": "appellee_forfeits_harmlessness", "description": "Effect of adding move 'appellee_forfeits_harmlessness'", "target_outcome": "reversed_remanded", "delta": 0.0, "low_prob": 0.4415, "high_prob": 0.4415}]};
+const PROGRAM = {"domain": "AppellateReview", "outcomes": ["reversed_remanded", "affirmed_harmless", "affirmed_forfeited", "affirmed_waived", "dismissed_jurisdiction"], "default_outcome": "affirmed_harmless", "facts": [{"name": "error_occurred", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.889], "description": ""}, {"name": "error_is_constitutional", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.278], "description": ""}, {"name": "error_is_structural", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.111], "description": ""}, {"name": "error_is_jurisdictional", "type": "bool", "prior_kind": "bernoulli", "prior_params": [0.111], "description": ""}, {"name": "error_obviousness", "type": "float", "prior_kind": "beta", "prior_params": [6.45, 3.46], "description": ""}, {"name": "prejudice_strength", "type": "float", "prior_kind": "beta", "prior_params": [1.19, 1.0], "description": ""}, {"name": "fairness_integrity_impact", "type": "float", "prior_kind": "beta", "prior_params": [3.62, 3.73], "description": ""}, {"name": "government_evidence_strength", "type": "float", "prior_kind": "beta", "prior_params": [2.42, 1.65], "description": ""}], "states": [{"name": "preserved", "type": "bool", "initial": false}, {"name": "waived", "type": "bool", "initial": false}, {"name": "invited_error", "type": "bool", "initial": false}, {"name": "briefed_on_appeal", "type": "bool", "initial": false}, {"name": "raised_in_reply_only", "type": "bool", "initial": false}, {"name": "harmlessness_forfeited", "type": "bool", "initial": false}], "moves": [{"name": "timely_objection", "actor": "appellant", "description": "Appellant lodges a contemporaneous, specific objection on the record at trial, preserving ordinary appellate review.", "precondition": null, "sets": {"preserved": {"t": "lit", "v": true}}}, {"name": "affirmatively_consent", "actor": "appellant", "description": "Appellant intentionally relinquishes a known right or invites the challenged ruling, extinguishing appellate review.", "precondition": null, "sets": {"waived": {"t": "lit", "v": true}, "invited_error": {"t": "lit", "v": true}, "preserved": {"t": "lit", "v": false}}}, {"name": "raise_in_opening_brief", "actor": "appellant", "description": "Appellant squarely presents and argues the issue with authority in the opening appellate brief.", "precondition": null, "sets": {"briefed_on_appeal": {"t": "lit", "v": true}}}, {"name": "raise_in_reply_brief_only", "actor": "appellant", "description": "Appellant omits the issue from the opening brief and raises it for the first time in reply, abandoning the claim.", "precondition": {"t": "un", "op": "not", "a": {"t": "id", "n": "briefed_on_appeal"}}, "sets": {"raised_in_reply_only": {"t": "lit", "v": true}, "waived": {"t": "lit", "v": true}}}, {"name": "appellee_forfeits_harmlessness", "actor": "appellee", "description": "Government or appellee fails to raise harmless error in its response brief, forfeiting harmlessness absent discretionary sua sponte review.", "precondition": null, "sets": {"harmlessness_forfeited": {"t": "lit", "v": true}}}], "sublemmas": [{"name": "error_is_plain", "description": "Olano Prong 2: whether the error is clear or obvious under settled law rather than subject to reasonable dispute.", "prob": null, "weigh": {"bias": -0.743, "terms": [{"w": 3.871, "expr": {"t": "id", "n": "error_obviousness"}}]}, "expr": null, "n_cases": 6, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 734 (1993)", "Henderson v. United States, 568 U.S. 266, 273 (2013)", "United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)"]}, {"name": "affects_substantial_rights", "description": "Olano Prong 3 / Kotteakos standard: whether the error affected substantial rights (reasonable probability of a different outcome).", "prob": null, "weigh": {"bias": -0.108, "terms": [{"w": 3.248, "expr": {"t": "id", "n": "prejudice_strength"}}, {"w": -2.711, "expr": {"t": "id", "n": "government_evidence_strength"}}]}, "expr": null, "n_cases": 8, "cites": ["Fed. R. Crim. P. 52(a)-(b)", "Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "United States v. Dominguez Benitez, 542 U.S. 74, 81-82 (2004)", "Kotteakos v. United States, 328 U.S. 750 (1946)", "United States v. Lane, 474 U.S. 438 (1986)"]}, {"name": "impugns_fairness_integrity", "description": "Olano Prong 4: whether the error seriously affects the fairness, integrity, or public reputation of judicial proceedings.", "prob": null, "weigh": {"bias": -2.118, "terms": [{"w": 2.58, "expr": {"t": "id", "n": "fairness_integrity_impact"}}, {"w": 1.668, "expr": {"t": "id", "n": "prejudice_strength"}}]}, "expr": null, "n_cases": 6, "cites": ["United States v. Olano, 507 U.S. 725, 736 (1993)", "Rosales-Mireles v. United States, 585 U.S. 129, 135 (2018)", "United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)", "Greer v. United States, 593 U.S. 503 (2021)"]}, {"name": "chapman_not_harmless", "description": "Chapman standard: whether the government fails to prove a preserved constitutional error harmless beyond a reasonable doubt.", "prob": null, "weigh": {"bias": 0.589, "terms": [{"w": 2.82, "expr": {"t": "id", "n": "prejudice_strength"}}, {"w": -2.468, "expr": {"t": "id", "n": "government_evidence_strength"}}]}, "expr": null, "n_cases": 3, "cites": ["Chapman v. California, 386 U.S. 18, 24 (1967)", "Neder v. United States, 527 U.S. 1, 15 (1999)", "Chapman v. California, 386 U.S. 18 (1967)", "Delaware v. Van Arsdall, 475 U.S. 673 (1986) (on remand)", "United States v. Dominguez Benitez (cf. Crawford Confrontation Clause Appeal), 412 F.3d 901 (9th Cir. 2005)"]}], "rules": [{"name": "jurisdictional_defect", "when": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "error_is_jurisdictional"}}, "overrides": ["waiver_bar", "no_error_found", "structural_error_rule", "harmlessness_waived_by_appellee", "harmless_error_constitutional_reversal", "harmless_error_constitutional_affirmed", "harmless_error_nonconstitutional_reversal", "harmless_error_nonconstitutional_affirmed", "plain_error_reversal", "plain_error_forfeited"], "sets": {}, "yields": "dismissed_jurisdiction", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["U.S. Const. art. III, \u00a7 2", "Steel Co. v. Citizens for a Better Environment, 523 U.S. 83, 94-95 (1998)"]}, {"name": "waiver_bar", "when": {"t": "bin", "op": "or", "l": {"t": "bin", "op": "or", "l": {"t": "id", "n": "waived"}, "r": {"t": "id", "n": "invited_error"}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "briefed_on_appeal"}}}, "overrides": ["no_error_found", "structural_error_rule", "harmlessness_waived_by_appellee", "harmless_error_constitutional_reversal", "harmless_error_constitutional_affirmed", "harmless_error_nonconstitutional_reversal", "harmless_error_nonconstitutional_affirmed", "plain_error_reversal", "plain_error_forfeited"], "sets": {}, "yields": "affirmed_waived", "else_yields": null, "prob": null, "weigh": null, "n_cases": 2, "cites": ["United States v. Olano, 507 U.S. 725, 733 (1993)", "Fed. R. App. P. 28(a)(8)(A)"]}, {"name": "no_error_found", "when": {"t": "un", "op": "not", "a": {"t": "id", "n": "error_occurred"}}, "overrides": ["structural_error_rule", "harmlessness_waived_by_appellee", "harmless_error_constitutional_reversal", "harmless_error_constitutional_affirmed", "harmless_error_nonconstitutional_reversal", "harmless_error_nonconstitutional_affirmed", "plain_error_reversal", "plain_error_forfeited"], "sets": {}, "yields": "affirmed_harmless", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["Fed. R. Crim. P. 52(a)", "United States v. Olano, 507 U.S. 725, 732-33 (1993)"]}, {"name": "structural_error_rule", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "error_is_structural"}}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "overrides": ["harmlessness_waived_by_appellee", "harmless_error_constitutional_reversal", "harmless_error_constitutional_affirmed", "harmless_error_nonconstitutional_reversal", "harmless_error_nonconstitutional_affirmed", "plain_error_reversal", "plain_error_forfeited"], "sets": {}, "yields": "reversed_remanded", "else_yields": null, "prob": null, "weigh": null, "n_cases": 1, "cites": ["Arizona v. Fulminante, 499 U.S. 279, 309-10 (1991)", "Weaver v. Massachusetts, 582 U.S. 286, 294-95 (2017)"]}, {"name": "harmlessness_waived_by_appellee", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "harmlessness_forfeited"}}, "overrides": ["harmless_error_constitutional_reversal", "harmless_error_constitutional_affirmed", "harmless_error_nonconstitutional_reversal", "harmless_error_nonconstitutional_affirmed"], "sets": {}, "yields": "reversed_remanded", "else_yields": "affirmed_harmless", "prob": 0.82, "weigh": null, "n_cases": 5, "cites": ["United States v. Sineneng-Smith, 590 U.S. 371, 375 (2020)", "United States v. Giovannetti, 928 F.2d 225, 226-27 (7th Cir. 1991)"]}, {"name": "harmless_error_constitutional_reversal", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "error_is_constitutional"}}, "r": {"t": "bin", "op": "or", "l": {"t": "id", "n": "affects_substantial_rights"}, "r": {"t": "id", "n": "chapman_not_harmless"}}}, "overrides": ["harmless_error_constitutional_affirmed"], "sets": {}, "yields": "reversed_remanded", "else_yields": null, "prob": null, "weigh": null, "n_cases": 3, "cites": ["Chapman v. California, 386 U.S. 18, 24 (1967)", "28 U.S.C. \u00a7 2111"]}, {"name": "harmless_error_constitutional_affirmed", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "error_is_constitutional"}}, "overrides": [], "sets": {}, "yields": "affirmed_harmless", "else_yields": null, "prob": null, "weigh": null, "n_cases": 3, "cites": ["Chapman v. California, 386 U.S. 18, 24 (1967)", "Fed. R. Crim. P. 52(a)"]}, {"name": "harmless_error_nonconstitutional_reversal", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "error_is_constitutional"}}}, "r": {"t": "id", "n": "affects_substantial_rights"}}, "overrides": ["harmless_error_nonconstitutional_affirmed"], "sets": {}, "yields": "reversed_remanded", "else_yields": null, "prob": null, "weigh": null, "n_cases": 2, "cites": ["Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "Fed. R. Crim. P. 52(a)", "28 U.S.C. \u00a7 2111"]}, {"name": "harmless_error_nonconstitutional_affirmed", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "id", "n": "preserved"}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "error_is_constitutional"}}}, "overrides": [], "sets": {}, "yields": "affirmed_harmless", "else_yields": null, "prob": null, "weigh": null, "n_cases": 2, "cites": ["Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "Fed. R. Crim. P. 52(a)"]}, {"name": "plain_error_reversal", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "preserved"}}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "waived"}}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "r": {"t": "id", "n": "error_is_plain"}}, "r": {"t": "id", "n": "affects_substantial_rights"}}, "r": {"t": "id", "n": "impugns_fairness_integrity"}}, "overrides": ["plain_error_forfeited"], "sets": {}, "yields": "reversed_remanded", "else_yields": null, "prob": null, "weigh": null, "n_cases": 6, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 732-36 (1993)", "Puckett v. United States, 556 U.S. 129, 135 (2009)"]}, {"name": "plain_error_forfeited", "when": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "bin", "op": "and", "l": {"t": "id", "n": "error_occurred"}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "preserved"}}}, "r": {"t": "un", "op": "not", "a": {"t": "id", "n": "waived"}}}, "r": {"t": "id", "n": "briefed_on_appeal"}}, "overrides": [], "sets": {}, "yields": "affirmed_forfeited", "else_yields": null, "prob": null, "weigh": null, "n_cases": 6, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 732-36 (1993)"]}], "initial_moves": ["raise_in_opening_brief"], "initial_obs": {"error_occurred": "True", "error_is_constitutional": "False", "error_is_structural": "False", "error_is_jurisdictional": "False", "error_obviousness": "0.8"}};
+const INITIAL_RESULT = {"domain_name": "AppellateReview", "scenario_name": "Unpreserved Error Under Plain-Error Review (Olano)", "target_outcome": "reversed_remanded", "n_epistemic_draws": 40, "n_aleatoric_draws": 200, "moves_executed": ["raise_in_opening_brief"], "observations_summary": {"error_occurred": "True", "error_is_constitutional": "False", "error_is_structural": "False", "error_is_jurisdictional": "False", "error_obviousness": "0.8"}, "outcomes": [{"outcome": "reversed_remanded", "mean": 0.2776, "ci_low": 0.1442, "ci_high": 0.4117}, {"outcome": "affirmed_harmless", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}, {"outcome": "affirmed_forfeited", "mean": 0.7224, "ci_low": 0.5883, "ci_high": 0.8557}, {"outcome": "affirmed_waived", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}, {"outcome": "dismissed_jurisdiction", "mean": 0.0, "ci_low": 0.0, "ci_high": 0.0}], "sublemma_stats": [{"name": "error_is_plain", "pass_rate": 0.8957, "ci_low": 0.798, "ci_high": 0.9655, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 734 (1993)", "Henderson v. United States, 568 U.S. 266, 273 (2013)", "United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)"], "jurisdiction": "us.supreme"}, {"name": "affects_substantial_rights", "pass_rate": 0.521, "ci_low": 0.377, "ci_high": 0.67, "cites": ["Fed. R. Crim. P. 52(a)-(b)", "Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "United States v. Dominguez Benitez, 542 U.S. 74, 81-82 (2004)", "Kotteakos v. United States, 328 U.S. 750 (1946)", "United States v. Lane, 474 U.S. 438 (1986)"], "jurisdiction": "us.supreme"}, {"name": "impugns_fairness_integrity", "pass_rate": 0.552, "ci_low": 0.3548, "ci_high": 0.7305, "cites": ["United States v. Olano, 507 U.S. 725, 736 (1993)", "Rosales-Mireles v. United States, 585 U.S. 129, 135 (2018)", "United States v. Marcus, 560 U.S. 258 (2010)", "Rosales-Mireles v. United States, 585 U.S. 129 (2018)", "Puckett v. United States, 556 U.S. 129 (2009)", "Greer v. United States, 593 U.S. 503 (2021)"], "jurisdiction": "us.supreme"}, {"name": "chapman_not_harmless", "pass_rate": 0.6601, "ci_low": 0.4873, "ci_high": 0.8305, "cites": ["Chapman v. California, 386 U.S. 18, 24 (1967)", "Neder v. United States, 527 U.S. 1, 15 (1999)", "Chapman v. California, 386 U.S. 18 (1967)", "Delaware v. Van Arsdall, 475 U.S. 673 (1986) (on remand)", "United States v. Dominguez Benitez (cf. Crawford Confrontation Clause Appeal), 412 F.3d 901 (9th Cir. 2005)"], "jurisdiction": "us.supreme"}], "trajectory": [{"step_index": 0, "move_name": null, "actor": "baseline", "applied_rate": 1.0, "distribution": {"reversed_remanded": 0.0, "affirmed_harmless": 0.0, "affirmed_forfeited": 0.0, "affirmed_waived": 1.0, "dismissed_jurisdiction": 0.0}}, {"step_index": 1, "move_name": "raise_in_opening_brief", "actor": "appellant", "applied_rate": 1.0, "distribution": {"reversed_remanded": 0.2485, "affirmed_harmless": 0.0, "affirmed_forfeited": 0.7515, "affirmed_waived": 0.0, "dismissed_jurisdiction": 0.0}}], "provenance": [{"outcome": "affirmed_forfeited", "rule_name": "plain_error_forfeited", "share_of_total": 0.7224, "share_of_outcome": 1.0, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 732-36 (1993)"], "jurisdiction": "us.supreme"}, {"outcome": "reversed_remanded", "rule_name": "plain_error_reversal", "share_of_total": 0.2776, "share_of_outcome": 1.0, "cites": ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 732-36 (1993)", "Puckett v. United States, 556 U.S. 129, 135 (2009)"], "jurisdiction": "us.supreme"}], "sensitivity": [{"kind": "sublemma", "name": "impugns_fairness_integrity", "description": "Flip sublemma 'impugns_fairness_integrity' from false -> true", "target_outcome": "reversed_remanded", "delta": 0.5108, "low_prob": 0.0, "high_prob": 0.5108}, {"kind": "sublemma", "name": "affects_substantial_rights", "description": "Flip sublemma 'affects_substantial_rights' from false -> true", "target_outcome": "reversed_remanded", "delta": 0.4362, "low_prob": 0.0, "high_prob": 0.4362}, {"kind": "fact", "name": "prejudice_strength", "description": "Shift 'prejudice_strength' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": 0.3708, "low_prob": 0.0738, "high_prob": 0.4446}, {"kind": "move", "name": "timely_objection", "description": "Effect of adding move 'timely_objection'", "target_outcome": "reversed_remanded", "delta": 0.2462, "low_prob": 0.2385, "high_prob": 0.4846}, {"kind": "move", "name": "affirmatively_consent", "description": "Effect of adding move 'affirmatively_consent'", "target_outcome": "reversed_remanded", "delta": -0.2385, "low_prob": 0.2385, "high_prob": 0.0}, {"kind": "move", "name": "raise_in_opening_brief", "description": "Effect of including move 'raise_in_opening_brief' (vs. omitting it)", "target_outcome": "reversed_remanded", "delta": 0.2385, "low_prob": 0.0, "high_prob": 0.2385}, {"kind": "sublemma", "name": "error_is_plain", "description": "Flip sublemma 'error_is_plain' from false -> true", "target_outcome": "reversed_remanded", "delta": 0.2315, "low_prob": 0.0, "high_prob": 0.2315}, {"kind": "fact", "name": "fairness_integrity_impact", "description": "Shift 'fairness_integrity_impact' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": 0.2185, "low_prob": 0.1877, "high_prob": 0.4062}, {"kind": "fact", "name": "government_evidence_strength", "description": "Shift 'government_evidence_strength' from 0.10 -> 0.90", "target_outcome": "reversed_remanded", "delta": -0.1777, "low_prob": 0.3931, "high_prob": 0.2154}, {"kind": "sublemma", "name": "chapman_not_harmless", "description": "Flip sublemma 'chapman_not_harmless' from false -> true", "target_outcome": "reversed_remanded", "delta": 0.0, "low_prob": 0.2815, "high_prob": 0.2815}, {"kind": "move", "name": "raise_in_reply_brief_only", "description": "Effect of adding move 'raise_in_reply_brief_only'", "target_outcome": "reversed_remanded", "delta": 0.0, "low_prob": 0.2385, "high_prob": 0.2385}, {"kind": "move", "name": "appellee_forfeits_harmlessness", "description": "Effect of adding move 'appellee_forfeits_harmlessness'", "target_outcome": "reversed_remanded", "delta": 0.0, "low_prob": 0.2385, "high_prob": 0.2385}]};
 
 function evalExpr(node, env) {
   if (!node) return true;
@@ -429,6 +526,7 @@ function evalExpr(node, env) {
 function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
 
 const factState = {};
+const sublemmaOverride = {};
 const moveState = new Set(PROGRAM.initial_moves);
 
 PROGRAM.facts.forEach(f => {
@@ -443,6 +541,13 @@ PROGRAM.facts.forEach(f => {
     else if (f.prior_kind === "beta") factState[f.name] = f.prior_params[0] / (f.prior_params[0] + f.prior_params[1]);
     else factState[f.name] = 0.5;
   }
+});
+
+(PROGRAM.sublemmas || []).forEach(sl => {
+  const obs = PROGRAM.initial_obs[sl.name];
+  if (obs === "True" || obs === "true") sublemmaOverride[sl.name] = "true";
+  else if (obs === "False" || obs === "false") sublemmaOverride[sl.name] = "false";
+  else sublemmaOverride[sl.name] = "auto";
 });
 
 function renderControls() {
@@ -471,6 +576,29 @@ function renderControls() {
     fc.appendChild(row);
   });
 
+  const sublemmas = PROGRAM.sublemmas || [];
+  if (sublemmas.length > 0) {
+    document.getElementById("sublemma-controls-wrap").style.display = "block";
+    document.getElementById("live-sublemmas-wrap").style.display = "block";
+    const sc = document.getElementById("sublemma-controls");
+    sc.innerHTML = "";
+    sublemmas.forEach(sl => {
+      const row = document.createElement("div");
+      row.className = "ctrl";
+      const cur = sublemmaOverride[sl.name] || "auto";
+      row.innerHTML = `<label><code>${sl.name}</code></label><select>
+        <option value="auto" ${cur === "auto" ? "selected" : ""}>Auto (calibrated)</option>
+        <option value="true" ${cur === "true" ? "selected" : ""}>Force True</option>
+        <option value="false" ${cur === "false" ? "selected" : ""}>Force False</option>
+      </select>`;
+      row.querySelector("select").addEventListener("change", e => {
+        sublemmaOverride[sl.name] = e.target.value;
+        runSandbox();
+      });
+      sc.appendChild(row);
+    });
+  }
+
   const mc = document.getElementById("move-controls");
   mc.innerHTML = "";
   PROGRAM.moves.forEach(m => {
@@ -489,6 +617,9 @@ function runSandbox() {
   const N = 1500;
   const counts = {};
   PROGRAM.outcomes.forEach(o => counts[o] = 0);
+  const sublemmas = PROGRAM.sublemmas || [];
+  const slCounts = {};
+  sublemmas.forEach(sl => slCounts[sl.name] = 0);
 
   for (let i = 0; i < N; i++) {
     const env = Object.assign({}, factState);
@@ -498,6 +629,28 @@ function runSandbox() {
         Object.entries(m.sets).forEach(([k, ex]) => env[k] = evalExpr(ex, env));
       }
     });
+    for (const sl of sublemmas) {
+      const ov = sublemmaOverride[sl.name];
+      let val = false;
+      if (ov === "true") {
+        val = true;
+      } else if (ov === "false") {
+        val = false;
+      } else if (sl.expr) {
+        val = Boolean(evalExpr(sl.expr, env));
+      } else if (sl.weigh) {
+        let z = sl.weigh.bias;
+        for (const t of sl.weigh.terms) {
+          const v = evalExpr(t.expr, env);
+          z += t.w * (v === true ? 1 : v === false ? 0 : Number(v));
+        }
+        val = Math.random() < sigmoid(z);
+      } else if (sl.prob !== null && sl.prob !== undefined) {
+        val = Math.random() < sl.prob;
+      }
+      env[sl.name] = val;
+      if (val) slCounts[sl.name] += 1;
+    }
     const suppressed = new Set();
     let chosen = null;
     for (const r of PROGRAM.rules) {
@@ -530,12 +683,25 @@ function runSandbox() {
   container.innerHTML = PROGRAM.outcomes.map(o => {
     const pct = (counts[o] / N) * 100;
     return `
-      <div class="dist-row" style="grid-template-columns:165px 1fr 56px;">
+      <div class="dist-row" style="grid-template-columns:175px 1fr 56px;">
         <div><code>${o}</code></div>
         <div class="dist-bar-wrap"><div class="dist-bar" style="width:${pct.toFixed(1)}%"></div></div>
         <div class="dist-num">${pct.toFixed(1)}%</div>
       </div>`;
   }).join("");
+
+  if (sublemmas.length > 0) {
+    const slContainer = document.getElementById("live-sublemmas");
+    slContainer.innerHTML = sublemmas.map(sl => {
+      const pct = (slCounts[sl.name] / N) * 100;
+      return `
+        <div class="dist-row" style="grid-template-columns:175px 1fr 56px;">
+          <div><code>${sl.name}</code></div>
+          <div class="dist-bar-wrap"><div class="dist-bar sublemma-bar" style="width:${pct.toFixed(1)}%"></div></div>
+          <div class="dist-num">${pct.toFixed(1)}%</div>
+        </div>`;
+    }).join("");
+  }
 }
 
 renderControls();

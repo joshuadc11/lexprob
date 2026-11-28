@@ -373,3 +373,79 @@ def test_jurisdiction_lex_superior_e047():
     assert prog_good.sublemmas[0].jurisdiction == "us.fl.dca"
     vr_good = verify_program(prog_good)
     assert vr_good.ok, [str(d) for d in vr_good.diagnostics]
+
+
+# ---------------------------------------------------------------------------
+# W004: unranked rule collisions
+# ---------------------------------------------------------------------------
+
+_COLLISION_HEADER = (
+    "domain Toy { outcomes: [win, lose, draw] default_outcome: draw }\n"
+    "fact a: bool ~ bernoulli(0.5)\n"
+    "fact b: bool ~ bernoulli(0.5)\n"
+    "fact x: float ~ beta(2.0, 2.0)\n"
+)
+
+
+def _w004(body: str):
+    prog = parse_lex(_COLLISION_HEADER + body)
+    vr = verify_program(prog)
+    assert vr.ok, [str(e) for e in vr.errors]
+    return [d for d in vr.warnings if d.code == "W004"]
+
+
+def test_w004_flags_overlapping_unranked_rules_with_different_outcomes():
+    hits = _w004(
+        'rule r_win { when: a yields: win cite: ["X"] }\n'
+        'rule r_lose { when: a and b yields: lose cite: ["X"] }\n'
+    )
+    assert len(hits) == 1
+    msg = hits[0].message
+    assert "'r_win'" in msg and "'r_lose'" in msg and "a=true" in msg
+
+
+def test_w004_silent_when_ranked_disjoint_or_same_outcome():
+    # Direct override
+    assert not _w004(
+        'rule r_lose overrides r_win { when: a and b yields: lose cite: ["X"] }\n'
+        'rule r_win { when: a yields: win cite: ["X"] }\n'
+    )
+    # Transitive override path ranks the pair
+    assert not _w004(
+        'rule top overrides mid { when: a and b yields: lose cite: ["X"] }\n'
+        'rule mid overrides low { when: b yields: draw cite: ["X"] }\n'
+        'rule low { when: a yields: win cite: ["X"] }\n'
+    )
+    # Disjoint conditions
+    assert not _w004(
+        'rule r_win { when: a yields: win cite: ["X"] }\n'
+        'rule r_lose { when: not a yields: lose cite: ["X"] }\n'
+    )
+    # Same single outcome: order is harmless
+    assert not _w004(
+        'rule r1 { when: a yields: win cite: ["X"] }\n'
+        'rule r2 { when: b yields: win cite: ["X"] }\n'
+    )
+    # Explicit different priorities rank the pair
+    assert not _w004(
+        'rule r_win { when: a priority: 2 yields: win cite: ["X"] }\n'
+        'rule r_lose { when: a yields: lose cite: ["X"] }\n'
+    )
+
+
+def test_w004_inlines_derived_sublemmas_to_avoid_false_positives():
+    body = (
+        'sublemma both { expr: a and b cite: ["X"] }\n'
+        'rule r_win { when: both yields: win cite: ["X"] }\n'
+        'rule r_lose { when: not a yields: lose cite: ["X"] }\n'
+    )
+    assert not _w004(body)
+
+
+def test_w004_covers_weighted_else_outcomes_and_comparison_atoms():
+    hits = _w004(
+        "rule r_bal { when: a weigh: { 1.0 * x, bias: 0.0 } -> logistic -> yields: win else: lose "
+        'cite: ["X"] }\n'
+        'rule r_cut { when: x > 0.5 yields: win cite: ["X"] }\n'
+    )
+    assert len(hits) == 1

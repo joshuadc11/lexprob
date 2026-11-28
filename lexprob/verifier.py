@@ -7,7 +7,8 @@ Checks:
 4. Expression identifier resolution & basic type safety.
 5. Move state-mutation targets (must target declared states, not immutable facts).
 6. Rule override cycle detection (topological soundness) & undefined override targets.
-7. Unranked rule collision warnings (multiple yielding rules with same priority & no override relation).
+7. Unranked rule collision warnings (W004: two yielding rules with equal priority, different outcomes,
+   no override path either way, and conditions that can hold together).
 8. Outcome reachability analysis (warns if declared outcomes are never yielded by any rule or default).
 9. Citation audit (warns if a rule has no `cite` and is not explicitly marked `ungrounded: true`).
 """
@@ -227,6 +228,147 @@ def _is_strictly_lower_jurisdiction(lower: str, higher: str) -> bool:
     if branch_hi == "universal" and branch_lo != "universal":
         return True
     return False
+
+
+
+# ---------------------------------------------------------------------------
+# Unranked rule collision analysis (W004)
+# ---------------------------------------------------------------------------
+
+_COLLISION_EXHAUSTIVE_LIMIT = 16
+_COLLISION_SAMPLES = 4096
+
+
+def _expr_key(expr: Expr) -> str:
+    """Canonical text for an expression, used to key non-boolean atoms like `x > 0.5`."""
+    if isinstance(expr, LiteralExpr):
+        return repr(expr.value)
+    if isinstance(expr, IdentExpr):
+        return expr.name
+    if isinstance(expr, UnaryExpr):
+        return f"({expr.op} {_expr_key(expr.operand)})"
+    if isinstance(expr, BinaryExpr):
+        return f"({_expr_key(expr.left)} {expr.op} {_expr_key(expr.right)})"
+    return "?"
+
+
+class _BoolAbstraction:
+    """Propositional abstraction of rule conditions.
+
+    Derived `expr:` sublemmas are inlined so rules gated on, e.g., `negligence_established`
+    share atoms with rules gated on its conjuncts. Bool facts, states, and leaf sublemmas
+    are free atoms; every comparison or arithmetic subterm is an opaque free atom. Opaque
+    atoms over-approximate (x > 0.5 and x < 0.3 are treated as independent), so the check
+    can warn on a pair that is in fact disjoint, but it never misses a propositional overlap
+    when it enumerates exhaustively.
+    """
+
+    def __init__(self, derived: Dict[str, Expr]) -> None:
+        self.derived = derived
+
+    def atoms(self, expr: Expr, out: Set[str], stack: Tuple[str, ...] = ()) -> None:
+        if isinstance(expr, LiteralExpr):
+            return
+        if isinstance(expr, IdentExpr):
+            if expr.name in self.derived and expr.name not in stack:
+                self.atoms(self.derived[expr.name], out, stack + (expr.name,))
+            else:
+                out.add(expr.name)
+            return
+        if isinstance(expr, UnaryExpr) and expr.op == "not":
+            self.atoms(expr.operand, out, stack)
+            return
+        if isinstance(expr, BinaryExpr) and expr.op in ("and", "or"):
+            self.atoms(expr.left, out, stack)
+            self.atoms(expr.right, out, stack)
+            return
+        out.add(_expr_key(expr))
+
+    def eval(self, expr: Expr, asg: Dict[str, bool], stack: Tuple[str, ...] = ()) -> bool:
+        if isinstance(expr, LiteralExpr):
+            return bool(expr.value)
+        if isinstance(expr, IdentExpr):
+            if expr.name in self.derived and expr.name not in stack:
+                return self.eval(self.derived[expr.name], asg, stack + (expr.name,))
+            return asg.get(expr.name, False)
+        if isinstance(expr, UnaryExpr) and expr.op == "not":
+            return not self.eval(expr.operand, asg, stack)
+        if isinstance(expr, BinaryExpr) and expr.op == "and":
+            return self.eval(expr.left, asg, stack) and self.eval(expr.right, asg, stack)
+        if isinstance(expr, BinaryExpr) and expr.op == "or":
+            return self.eval(expr.left, asg, stack) or self.eval(expr.right, asg, stack)
+        return asg.get(_expr_key(expr), False)
+
+    def witness(self, a: Expr, b: Expr, seed: int = 0) -> Optional[Dict[str, bool]]:
+        """Return an assignment making both `a` and `b` true, or None if none was found."""
+        names: Set[str] = set()
+        self.atoms(a, names)
+        self.atoms(b, names)
+        order = sorted(names)
+        if len(order) <= _COLLISION_EXHAUSTIVE_LIMIT:
+            for bits in range(1 << len(order)):
+                asg = {n: bool((bits >> i) & 1) for i, n in enumerate(order)}
+                if self.eval(a, asg) and self.eval(b, asg):
+                    return asg
+            return None
+        import random as _random
+
+        rng = _random.Random(seed)
+        for _ in range(_COLLISION_SAMPLES):
+            asg = {n: rng.random() < 0.5 for n in order}
+            if self.eval(a, asg) and self.eval(b, asg):
+                return asg
+        return None
+
+
+def _rule_collisions(program: Program, rule_map: Dict[str, "object"]) -> List[Diagnostic]:
+    """W004: two yielding rules can fire together, yield different outcomes, and are unranked."""
+    derived = {sl.name: sl.expr for sl in program.sublemmas if sl.expr is not None}
+    absn = _BoolAbstraction(derived)
+
+    reach: Dict[str, Set[str]] = {}
+
+    def reachable(u: str) -> Set[str]:
+        if u in reach:
+            return reach[u]
+        reach[u] = set()
+        acc: Set[str] = set()
+        for v in rule_map[u].overrides:  # type: ignore[attr-defined]
+            if v in rule_map:
+                acc.add(v)
+                acc |= reachable(v)
+        reach[u] = acc
+        return acc
+
+    yielding = [r for r in program.rules if r.yields is not None]
+    diags: List[Diagnostic] = []
+    for i, r1 in enumerate(yielding):
+        out1 = {r1.yields, r1.else_yields} - {None}
+        for r2 in yielding[i + 1 :]:
+            if r1.priority != r2.priority:
+                continue
+            if r2.name in reachable(r1.name) or r1.name in reachable(r2.name):
+                continue
+            out2 = {r2.yields, r2.else_yields} - {None}
+            if out1 == out2 and len(out1) == 1:
+                continue
+            w = absn.witness(r1.when, r2.when)
+            if w is None:
+                continue
+            shown = ", ".join(f"{k}={'true' if v else 'false'}" for k, v in sorted(w.items())[:6])
+            if len(w) > 6:
+                shown += ", ..."
+            diags.append(
+                Diagnostic(
+                    "warning",
+                    "W004",
+                    f"Rules '{r1.name}' ({'/'.join(sorted(out1))}) and '{r2.name}' ({'/'.join(sorted(out2))}) "
+                    f"can both fire (e.g. {shown}) but neither overrides the other; declaration order "
+                    f"silently decides. Add an 'overrides' relation, a priority, or disjoint conditions.",
+                    r2.span,
+                )
+            )
+    return diags
 
 
 def verify_program(program: Program) -> VerificationResult:
@@ -465,6 +607,10 @@ def verify_program(program: Program) -> VerificationResult:
     for name in rule_map:
         if color[name] == 0:
             dfs(name, [name])
+
+    # 4b. Unranked rule collisions (only meaningful once the override graph is acyclic)
+    if not any(d.code == "E046" for d in diags):
+        diags.extend(_rule_collisions(program, rule_map))
 
     # 5. Outcome reachability check
     for out in sorted(outcomes):
