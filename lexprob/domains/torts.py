@@ -84,10 +84,11 @@ class TortsPack(DomainPack):
 
     # Leaf sublemmas calibrated by MAP logistic regression: (name, [features], prior weights, prior bias)
     _LEAVES: List[Tuple[str, List[str], List[float], float]] = [
-        ("within_zone_of_risk", ["risk_foreseeability", "defendant_created_risk"], [3.5, 1.2], -2.0),
-        ("breach_of_reasonable_care", ["harm_likelihood", "harm_severity", "precaution_burden"], [2.5, 1.5, -2.5], -0.5),
-        ("factual_cause", ["causal_proof_strength"], [4.0], -2.2),
-        ("proximate_cause", ["harm_extraordinariness"], [-4.0], 2.5),
+        ("within_zone_of_risk", ["risk_foreseeability", "defendant_created_risk"], [4.0, 1.5], -2.0),
+        ("breach_of_reasonable_care", ["harm_likelihood", "harm_severity", "precaution_burden"], [3.0, 1.5, -2.5], -0.5),
+        # Gooding: "evenly balanced" proof (0.5) must fall below 50%, so the intercept sits right of center.
+        ("factual_cause", ["causal_proof_strength"], [5.0], -2.75),
+        ("proximate_cause", ["harm_extraordinariness"], [-5.0], 3.0),
         ("plaintiff_found_negligent", ["plaintiff_carelessness"], [4.0], -2.0),
         ("nonparty_fault_proven", ["nonparty_fault_evidence"], [4.0], -2.2),
     ]

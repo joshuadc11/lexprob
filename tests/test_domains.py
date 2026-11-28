@@ -44,6 +44,7 @@ def test_registry_builtin_and_custom_pack():
     names = [p.name for p in packs]
     assert "appellate" in names
     assert "contracts" in names
+    assert "torts" in names
 
     app_pack = get_domain_pack("appellate")
     assert isinstance(app_pack, AppellatePack)
@@ -431,4 +432,187 @@ def test_eleventh_circuit_extends_loads_verifies_and_evaluates():
     assert p_waived == 1.0
 
 
+# ---------------------------------------------------------------------------
+# Florida negligence & comparative fault (torts-negligence-us-fl-supreme-skeleton)
+# ---------------------------------------------------------------------------
 
+_TORTS_RECOVERY = ("plaintiff_full_recovery", "plaintiff_reduced_recovery")
+_TORTS_ELEMENTS = (
+    "within_zone_of_risk",
+    "breach_of_reasonable_care",
+    "factual_cause",
+    "proximate_cause",
+    "actual_damages",
+)
+
+
+def _torts_program():
+    from lexprob.parser import parse_lex
+
+    return parse_lex(get_domain_pack("torts").compile_lex([]))
+
+
+def _torts_outcome_probs(prog, observations: Dict[str, Any], moves: List[str]) -> Dict[str, float]:
+    from lexprob.ast_nodes import Observation, ScenarioDecl
+    from lexprob.engine import evaluate_scenario
+
+    sc = ScenarioDecl(
+        name="torts invariant",
+        observations=[Observation(name=k, value=v) for k, v in observations.items()],
+        moves=moves,
+    )
+    res = evaluate_scenario(prog, sc, n_epistemic=10, n_aleatoric=40, seed=7)
+    return {o.outcome: o.mean for o in res.outcomes}
+
+
+def _torts_established(**overrides: Any) -> Dict[str, Any]:
+    obs: Dict[str, Any] = {name: True for name in _TORTS_ELEMENTS}
+    obs.update(
+        plaintiff_found_negligent=False,
+        nonparty_fault_proven=False,
+        plaintiff_fault_share=0.0,
+        medical_negligence_claim=False,
+        filed_after_hb837=True,
+    )
+    obs.update(overrides)
+    return obs
+
+
+def test_torts_pack_decisions_schema_offline_and_compilation():
+    pack = get_domain_pack("torts")
+    assert pack.outcomes == [
+        "plaintiff_full_recovery",
+        "plaintiff_reduced_recovery",
+        "barred_greater_fault",
+        "defense_no_duty",
+        "defense_elements_unproven",
+    ]
+    qs = pack.decision_questions()
+    _assert_valid_decisions_schema(qs)
+    assert qs["risk_foreseeability"]["type"] == "score"
+    assert set(qs["outcome"]["criteria"]) == set(pack.outcomes)
+
+    answers = {
+        "defendant_created_risk": {"noul": 0.95},
+        "actual_damages": {"noul": 0.97},
+        "medical_negligence_claim": {"noul": 0.03},
+        "filed_after_hb837": {"noul": 0.91},
+        "move_plead_comparative_negligence": {"noul": 0.94},
+        "move_plead_nonparty_fault": {"noul": 0.05},
+        "sublemma_plaintiff_found_negligent": {"noul": 0.9},
+        "risk_foreseeability": {"score": 3.6},
+        "plaintiff_fault_share": {"score": 2.6},
+        "outcome": {"choice": "barred_greater_fault"},
+    }
+    rec = pack.parse_decision_answers(answers, "slip_and_fall.txt", citation="Doe v. Store")
+    assert rec.domain == "torts"
+    assert rec.outcome == "barred_greater_fault"
+    assert rec.rule_category == "greater_fault_bar"
+    assert rec.moves == ["plead_comparative_negligence"]
+    assert rec.facts["plaintiff_fault_share"] == 0.65
+    assert rec.sublemmas["within_zone_of_risk"] is True
+
+    text = (
+        "Citation: Roe v. Utility Co., 999 So. 2d 1 (Fla. 2099)\n"
+        "The defendant's conduct created a foreseeable zone of risk to the public. The defendant "
+        "raised the plaintiff's comparative negligence as an affirmative defense. The jury found "
+        "the plaintiff greater than 50 percent at fault, and under ch. 2023-15 the plaintiff is barred from recovery."
+    )
+    off = pack.extract_offline(text, "roe.md")
+    assert off.outcome == "barred_greater_fault"
+    assert "plead_comparative_negligence" in off.moves
+    assert off.facts["filed_after_hb837"] is True
+
+    lex_src = pack.compile_lex([rec, off])
+    assert "domain FloridaNegligence {" in lex_src
+    assert "expr: within_zone_of_risk and breach_of_reasonable_care and factual_cause and proximate_cause and actual_damages" in lex_src
+    assert "rule no_duty_outside_zone_of_risk overrides" in lex_src
+    assert "n_cases: 2" in lex_src
+    assert "Doe v. Store" in lex_src
+
+
+def test_torts_compiled_lex_verifies_and_is_fully_grounded():
+    from lexprob.site import collect_audit_entries
+    from lexprob.verifier import verify_program
+
+    lex_src = get_domain_pack("torts").compile_lex([])
+    prog = _torts_program()
+    vr = verify_program(prog)
+    assert vr.ok, [str(e) for e in vr.errors]
+    assert not vr.warnings, [str(w) for w in vr.warnings]
+    assert "\\u00a7" not in lex_src
+    assert "Fla. Stat. § 768.81(6) (2023)" in lex_src
+    assert prog.domain is not None and prog.domain.jurisdiction == "us.fl.supreme"
+
+    for decl in [*prog.moves, *prog.sublemmas, *prog.rules]:
+        assert decl.jurisdiction.strip(), f"{decl.name} missing jurisdiction"
+        assert decl.description.strip(), f"{decl.name} missing description"
+        assert len(decl.cites) >= 1, f"{decl.name} missing cite"
+    assert all(e["grounded"] for e in collect_audit_entries(prog))
+
+    # Committed module stays in sync with the pack's uncalibrated compile.
+    committed = Path(__file__).resolve().parent.parent / "domains" / "torts_fl.lex"
+    assert committed.read_text(encoding="utf-8") == lex_src
+
+
+def test_torts_strict_conjunctive_gate_has_zero_compensatory_leakage():
+    prog = _torts_program()
+    for element in _TORTS_ELEMENTS:
+        probs = _torts_outcome_probs(prog, _torts_established(**{element: False}), [])
+        assert sum(probs[o] for o in _TORTS_RECOVERY) == 0.0, f"{element}=false leaked recovery"
+        expected = "defense_no_duty" if element == "within_zone_of_risk" else "defense_elements_unproven"
+        assert probs[expected] == 1.0
+    assert _torts_outcome_probs(prog, _torts_established(), [])["plaintiff_full_recovery"] == 1.0
+
+
+def test_torts_mccain_duty_overrides_restatement_third_duty():
+    prog = _torts_program()
+    rules = {r.name: r for r in prog.rules}
+    assert rules["restatement_duty_without_foreseeability"].jurisdiction == "model.restatement"
+    assert "restatement_duty_without_foreseeability" in rules["no_duty_outside_zone_of_risk"].overrides
+    # Every Restatement (Third) element is satisfied except a foreseeable zone of risk: Florida still says no duty.
+    probs = _torts_outcome_probs(prog, _torts_established(within_zone_of_risk=False, defendant_created_risk=True), [])
+    assert probs["defense_no_duty"] == 1.0
+
+
+def test_torts_modified_comparative_fault_bar_and_exceptions():
+    prog = _torts_program()
+    pleaded = ["plead_comparative_negligence"]
+    majority = dict(plaintiff_found_negligent=True, plaintiff_fault_share=0.65)
+
+    assert _torts_outcome_probs(prog, _torts_established(**majority), pleaded)["barred_greater_fault"] == 1.0
+    # Exactly 50 percent is not "greater than 50 percent": reduced, not barred.
+    at_half = _torts_outcome_probs(prog, _torts_established(plaintiff_found_negligent=True, plaintiff_fault_share=0.5), pleaded)
+    assert at_half["plaintiff_reduced_recovery"] == 1.0
+    # Chapter 766 medical-negligence carve-out and pre-act filings keep pure comparative fault.
+    med = _torts_outcome_probs(prog, _torts_established(medical_negligence_claim=True, **majority), pleaded)
+    assert med["plaintiff_reduced_recovery"] == 1.0
+    pre_act = _torts_outcome_probs(prog, _torts_established(filed_after_hb837=False, **majority), pleaded)
+    assert pre_act["plaintiff_reduced_recovery"] == 1.0
+    # Unpleaded comparative negligence is waived: no bar and no reduction.
+    waived = _torts_outcome_probs(prog, _torts_established(**majority), [])
+    assert waived["plaintiff_full_recovery"] == 1.0
+    # Proven Fabre nonparty fault reduces judgment only if pleaded.
+    fabre = _torts_established(nonparty_fault_proven=True)
+    assert _torts_outcome_probs(prog, fabre, ["plead_nonparty_fault"])["plaintiff_reduced_recovery"] == 1.0
+    assert _torts_outcome_probs(prog, fabre, [])["plaintiff_full_recovery"] == 1.0
+
+
+def test_torts_vertical_supremacy_e047():
+    from lexprob.parser import parse_lex
+    from lexprob.verifier import verify_program
+
+    src = get_domain_pack("torts").compile_lex([])
+    assert not [d for d in verify_program(parse_lex(src)).diagnostics if d.code == "E047"]
+
+    rogue = (
+        "\nrule dca_contrary_duty overrides no_duty_outside_zone_of_risk {\n"
+        '  jurisdiction: "us.fl.dca"\n'
+        '  description: "Hypothetical DCA rule purporting to displace the Florida Supreme Court duty rule."\n'
+        "  when: defendant_created_risk\n"
+        "  yields: plaintiff_full_recovery\n"
+        '  cite: ["Hypothetical"]\n'
+        "}\n"
+    )
+    codes = [d.code for d in verify_program(parse_lex(src + rogue)).errors]
+    assert "E047" in codes

@@ -27,6 +27,7 @@ python3 -m lexprob.cli domains
 Built-in packs:
 - **`appellate`** — Federal Appellate Review (preservation, waiver, strict four-prong *Olano* plain error, *Chapman*/*Kotteakos* harmless error, structural & jurisdictional exceptions).
 - **`contracts`** — Contract Formation & Unconscionability (strict conjunctive formation skeleton over offer/acceptance/consideration, fraud & ratification overrides, and procedural/substantive unconscionability balancing).
+- **`torts`** — Florida Negligence & Comparative Fault (strict conjunctive duty/breach/causation/damages gate, *McCain* zone-of-risk duty overriding Restatement (Third) § 7, and Fla. Stat. § 768.81 modified comparative fault after ch. 2023-15, including the greater-than-50-percent bar and medical-negligence carve-out).
 
 ## Quickstart
 

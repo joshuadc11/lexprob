@@ -51,8 +51,8 @@ sublemma within_zone_of_risk {
   jurisdiction: "us.fl.supreme"
   description: "Duty: whether the defendant's conduct foreseeably created a broader zone of risk posing a general threat of harm to others; a threshold question of law."
   weigh: {
-    3.5 * risk_foreseeability,
-    1.2 * defendant_created_risk,
+    4.0 * risk_foreseeability,
+    1.5 * defendant_created_risk,
     bias: -2.0
   } -> logistic
   n_cases: 1
@@ -63,7 +63,7 @@ sublemma breach_of_reasonable_care {
   jurisdiction: "us.fl.supreme"
   description: "Breach: failure to conform to the standard of reasonable care, weighing foreseeable likelihood and severity of harm against the burden of precautions."
   weigh: {
-    2.5 * harm_likelihood,
+    3.0 * harm_likelihood,
     1.5 * harm_severity,
     -2.5 * precaution_burden,
     bias: -0.5
@@ -76,8 +76,8 @@ sublemma factual_cause {
   jurisdiction: "us.fl.supreme"
   description: "Cause in fact: proof that the negligence more likely than not was a substantial factor in the injury; a mere possibility or evenly balanced proof fails."
   weigh: {
-    4.0 * causal_proof_strength,
-    bias: -2.2
+    5.0 * causal_proof_strength,
+    bias: -2.75
   } -> logistic
   n_cases: 1
   cite: ["Gooding v. Univ. Hosp. Bldg., Inc., 445 So. 2d 1015, 1018 (Fla. 1984)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 26 (Am. L. Inst. 2010)"]
@@ -87,8 +87,8 @@ sublemma proximate_cause {
   jurisdiction: "us.fl.supreme"
   description: "Proximate cause: whether the conduct foreseeably and substantially caused the specific injury; a jury question unless the harm was highly unusual, extraordinary, or bizarre."
   weigh: {
-    -4.0 * harm_extraordinariness,
-    bias: 2.5
+    -5.0 * harm_extraordinariness,
+    bias: 3.0
   } -> logistic
   n_cases: 1
   cite: ["McCain v. Fla. Power Corp., 593 So. 2d 500, 502-04 (Fla. 1992)", "Restatement (Third) of Torts: Liab. for Physical & Emotional Harm § 29 (Am. L. Inst. 2010)"]
