@@ -4,9 +4,9 @@ To allow dozens of independent contributors and donated coding agents to formali
 
 ---
 
-## 1. The 12 Canonical U.S. Law Subjects
+## 1. The 13 Canonical U.S. Law Subjects
 
-Use one of these 12 lowercase top-level subject identifiers:
+Use one of these 13 lowercase top-level subject identifiers:
 
 | Subject | Scope |
 | :--- | :--- |
@@ -17,8 +17,9 @@ Use one of these 12 lowercase top-level subject identifiers:
 | `contracts` | Contract law (formation, consideration, fraud/ratification, unconscionability, remedies) |
 | `corporate` | Corporate & fiduciary law (business judgment, entire fairness, *MFW*, veil piercing) |
 | `criminal` | Substantive criminal law (mens rea, attempt, conspiracy, self-defense, statutory elements) |
-| `crimpro` | Criminal procedure (Fourth/Fifth/Sixth Amendments, warrants, exclusionary rule, *Miranda*) |
-| `evidence` | Evidence (Rule 702 / *Daubert*, hearsay exceptions, Rule 403 balancing, privileges) |
+| `crimpro` | Criminal procedure (Fourth/Fifth/Sixth Amendments, warrants, exclusionary rule, *Miranda*, *Brady*, *Strickland*) |
+| `evidence` | Evidence (Rule 104/401-403/1002, Rule 404-406, Rule 607-613, Rule 701-703 / *Daubert*, hearsay & *Crawford*) |
+| `health` | Health law (HIPAA Privacy Rule, Common Rule, hospital liability, HCQIA peer review, informed consent, FDA/EMTALA/FCA) |
 | `ip` | Intellectual property (copyright fair use, patent eligibility/obviousness, trademark) |
 | `property` | Property & housing law (takings, easements, adverse possession, habitability/eviction) |
 | `torts` | Tort law (negligence, comparative fault, products liability, defamation, intentional torts) |

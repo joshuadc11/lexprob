@@ -328,6 +328,149 @@
       "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/hearsay.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/hearsay.lex",
       "claimed_by": null,
       "pr": null
+    },
+    {
+      "id": "health-hipaa-common-rule-us-supreme-skeleton",
+      "domain": "health",
+      "title": "Health Law Unit 1 — HIPAA Privacy Rule & Common Rule Human-Subjects Research",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 60,
+      "primary_authorities": [
+        "45 C.F.R. § 160.103",
+        "45 C.F.R. § 164.514(a)-(b)",
+        "45 C.F.R. § 164.524",
+        "45 C.F.R. § 46.102(e), (l)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/health/us_supreme/hipaa_common_rule.lex && python3 -m lexprob.cli audit domains/health/us_supreme/hipaa_common_rule.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "health-hospital-liability-peer-review-us-fl-supreme-skeleton",
+      "domain": "health",
+      "title": "Health Law Unit 2 — Hospital Vicarious/Corporate Liability, HCQIA Peer Review & NPDB",
+      "jurisdiction": "us.fl.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 60,
+      "primary_authorities": [
+        "42 U.S.C. § 11112(a)",
+        "Fla. Stat. § 395.0193(5)",
+        "Darling v. Charleston Cmty. Mem'l Hosp., 211 N.E.2d 253, 257-58 (Ill. 1965)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/health/us_fl_supreme/hospital_liability_peer_review.lex && python3 -m lexprob.cli audit domains/health/us_fl_supreme/hospital_liability_peer_review.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "crimpro-counsel-iac-us-supreme-skeleton",
+      "domain": "criminal_procedure",
+      "title": "Criminal Procedure Adversary System — Right to Counsel (Gideon/Faretta) & Ineffective Assistance (Strickland/McCoy/Cronic)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "U.S. Const. amend. VI",
+        "Gideon v. Wainwright, 372 U.S. 335, 344 (1963)",
+        "Strickland v. Washington, 466 U.S. 668, 687 (1984)",
+        "McCoy v. Louisiana, 584 U.S. 414, 422-28 (2018)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/counsel_and_iac.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/counsel_and_iac.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "crimpro-pretrial-brady-speedy-us-supreme-skeleton",
+      "domain": "criminal_procedure",
+      "title": "Criminal Procedure Adversary System — Bail, Charging Discretion, Speedy Trial (Barker/STA) & Brady Discovery",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "18 U.S.C. § 3161",
+        "Brady v. Maryland, 373 U.S. 83, 87 (1963)",
+        "Barker v. Wingo, 407 U.S. 514, 530 (1972)",
+        "United States v. Armstrong, 517 U.S. 456, 465 (1996)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/pretrial_brady_speedy_trial.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/pretrial_brady_speedy_trial.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "crimpro-resolution-pleas-juries-dj-us-supreme-skeleton",
+      "domain": "criminal_procedure",
+      "title": "Criminal Procedure Adversary System — Guilty Pleas (Rule 11/Lafler), Juries (Batson/Pena-Rodriguez) & Double Jeopardy (Blockburger/Ashe)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "U.S. Const. amend. V",
+        "Fed. R. Crim. P. 11(b)",
+        "Batson v. Kentucky, 476 U.S. 79, 96-98 (1986)",
+        "Blockburger v. United States, 284 U.S. 299, 304 (1932)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/resolution_pleas_juries_double_jeopardy.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/resolution_pleas_juries_double_jeopardy.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "evidence-sorter-relevance-best-evidence-us-supreme-skeleton",
+      "domain": "evidence",
+      "title": "Evidence Week 1 — The Sorter (FRE 104/401-403/105/601-603/901-902/1002-1004 & Old Chief)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 80,
+      "primary_authorities": [
+        "Fed. R. Evid. 104(a)",
+        "Fed. R. Evid. 403",
+        "Fed. R. Evid. 1002",
+        "Old Chief v. United States, 519 U.S. 172, 191-92 (1997)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/sorter_relevance_best_evidence.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/sorter_relevance_best_evidence.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "evidence-propensity-character-habit-us-supreme-skeleton",
+      "domain": "evidence",
+      "title": "Evidence Week 2 — Propensity Ban, MIMIC 404(b)(2) (Huddleston), Mercy Rule & Michelson (FRE 405-406)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 80,
+      "primary_authorities": [
+        "Fed. R. Evid. 404(b)(2)",
+        "Fed. R. Evid. 405(a)",
+        "Fed. R. Evid. 406",
+        "Huddleston v. United States, 485 U.S. 681, 689 (1988)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/propensity_character_habit.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/propensity_character_habit.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "evidence-impeachment-opinions-us-supreme-skeleton",
+      "domain": "evidence",
+      "title": "Evidence Weeks 3 & 5 — Impeachment (FRE 607-613/Abel/Tome) & Lay/Expert Opinions (2023 FRE 702/Daubert/Smith v. Arizona)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 80,
+      "primary_authorities": [
+        "Fed. R. Evid. 608(b)",
+        "Fed. R. Evid. 702",
+        "Daubert v. Merrell Dow Pharms., Inc., 509 U.S. 579, 592-94 (1993)",
+        "Smith v. Arizona, 602 U.S. 779, 795-96 (2024)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/impeachment_and_opinions.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/impeachment_and_opinions.lex",
+      "claimed_by": null,
+      "pr": null
     }
   ]
 }
