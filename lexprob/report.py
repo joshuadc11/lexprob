@@ -462,7 +462,7 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
 <body>
 <div class="page">
   <header>
-    <div class="kicker">LexProb Probabilistic Legal Verification Report</div>
+    <div class="kicker">The LexProb Project &mdash; LexProb Probabilistic Legal Verification Report</div>
     <h1>{title}</h1>
     <p>{html.escape(result.scenario_description)}</p>
     <p class="subtitle">{desc}</p>

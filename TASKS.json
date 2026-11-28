@@ -68,7 +68,7 @@
         "United States v. Levy, 379 F.3d 1241, 1244 (11th Cir. 2004)",
         "United States v. Rodriguez, 398 F.3d 1291, 1298-1301 (11th Cir. 2005)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli ingest data/cir11_appellate --pack appellate --opinions-only --backend decision -o domains/appellate_cir11.lex && python3 -m lexprob.cli check domains/appellate_cir11.lex && python3 -m lexprob.cli audit domains/appellate_cir11.lex",
+      "verify_cmd": "python3 -m lexprob.cli ingest path/to/cir11_opinions --pack appellate --opinions-only --backend decision -o domains/appellate_cir11.lex && python3 -m lexprob.cli check domains/appellate_cir11.lex && python3 -m lexprob.cli audit domains/appellate_cir11.lex",
       "claimed_by": null,
       "pr": null
     },

@@ -78,7 +78,7 @@ sublemma error_is_plain {
     bias: -3.048
   } -> logistic
   n_cases: 13
-  cite: ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 734 (1993)", "Henderson v. United States, 568 U.S. 266, 273 (2013)", "Cir11 03 X-Fe7B9D3894", "Cir11 05 Ca11 2002-04-30 Opinion-Cap9437505", "Cir11 07 X-6F268B1836"]
+  cite: ["Fed. R. Crim. P. 52(b)", "United States v. Olano, 507 U.S. 725, 734 (1993)", "Henderson v. United States, 568 U.S. 266, 273 (2013)", "11th Cir. Unpub. Op. No. 03-fe7b9d38, slip op. at 1 (2024)", "11th Cir. No. 02-94375, slip op. at 1 (2002)", "11th Cir. Unpub. Op. No. 07-6f268b18, slip op. at 1 (2024)"]
 }
 
 sublemma affects_substantial_rights {
@@ -90,7 +90,7 @@ sublemma affects_substantial_rights {
     bias: -1.464
   } -> logistic
   n_cases: 14
-  cite: ["Fed. R. Crim. P. 52(a)-(b)", "Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "United States v. Dominguez Benitez, 542 U.S. 74, 81-82 (2004)", "Cir11 18 Ca11 2015-03-12 Opinion-Cap4073523"]
+  cite: ["Fed. R. Crim. P. 52(a)-(b)", "Kotteakos v. United States, 328 U.S. 750, 776 (1946)", "United States v. Dominguez Benitez, 542 U.S. 74, 81-82 (2004)", "11th Cir. No. 15-40735, slip op. at 1 (2015)"]
 }
 
 sublemma impugns_fairness_integrity {
@@ -102,7 +102,7 @@ sublemma impugns_fairness_integrity {
     bias: -2.139
   } -> logistic
   n_cases: 13
-  cite: ["United States v. Olano, 507 U.S. 725, 736 (1993)", "Rosales-Mireles v. United States, 585 U.S. 129, 135 (2018)", "Cir11 03 X-Fe7B9D3894", "Cir11 05 Ca11 2002-04-30 Opinion-Cap9437505", "Cir11 07 X-6F268B1836", "Cir11 08 X-E010D36647"]
+  cite: ["United States v. Olano, 507 U.S. 725, 736 (1993)", "Rosales-Mireles v. United States, 585 U.S. 129, 135 (2018)", "11th Cir. Unpub. Op. No. 03-fe7b9d38, slip op. at 1 (2024)", "11th Cir. No. 02-94375, slip op. at 1 (2002)", "11th Cir. Unpub. Op. No. 07-6f268b18, slip op. at 1 (2024)", "11th Cir. No. 24-36647, slip op. at 1 (2024)"]
 }
 
 sublemma chapman_not_harmless {
@@ -113,7 +113,7 @@ sublemma chapman_not_harmless {
     -2.2 * government_evidence_strength,
     bias: 0.65
   } -> logistic
-  n_cases: 1
+  n_cases: 0
   cite: ["Chapman v. California, 386 U.S. 18, 24 (1967)", "Neder v. United States, 527 U.S. 1, 15 (1999)"]
 }
 
@@ -177,7 +177,7 @@ rule harmless_error_constitutional_reversal overrides harmless_error_constitutio
   description: "Preserved constitutional error requires reversal unless proved harmless beyond a reasonable doubt."
   when: error_occurred and preserved and briefed_on_appeal and error_is_constitutional and (affects_substantial_rights or chapman_not_harmless)
   yields: reversed_remanded
-  n_cases: 1
+  n_cases: 0
   cite: ["Chapman v. California, 386 U.S. 18, 24 (1967)", "28 U.S.C. § 2111"]
 }
 
@@ -186,7 +186,7 @@ rule harmless_error_constitutional_affirmed {
   description: "Preserved constitutional error proved harmless beyond a reasonable doubt is affirmed."
   when: error_occurred and preserved and briefed_on_appeal and error_is_constitutional
   yields: affirmed_harmless
-  n_cases: 1
+  n_cases: 0
   cite: ["Chapman v. California, 386 U.S. 18, 24 (1967)", "Fed. R. Crim. P. 52(a)"]
 }
 

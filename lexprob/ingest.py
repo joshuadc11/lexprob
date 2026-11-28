@@ -129,7 +129,7 @@ def filter_opinion_files(corpus_dir: Path, opinions_only: bool = False) -> List[
         if p.is_file() and p.suffix.lower() in SUPPORTED_DOC_EXTENSIONS
     )
     # If the top level only has non-opinion docs (e.g. README.md) alongside subdirs,
-    # walk recursively so nested corpora like bench_prose_corpus work seamlessly.
+    # walk recursively so nested opinion directories work seamlessly.
     has_subdirs = any(p.is_dir() for p in corpus_dir.iterdir())
     if has_subdirs and (not top_level or all(_NON_OPINION_DOC_RE.search(p.name) for p in top_level)):
         candidates = sorted(

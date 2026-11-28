@@ -4,9 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lexprob"
-version = "0.1.0"
-description = "A probabilistic legal verification language, compiler, document ingestion pipeline, and interactive sensitivity analyzer."
+version = "0.3.0"
+description = "The LexProb Project — Open formalization and probabilistic verification of law."
 readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "The LexProb Project Contributors"}]
 requires-python = ">=3.10"
 dependencies = []
 
@@ -22,4 +24,3 @@ include = ["lexprob*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-

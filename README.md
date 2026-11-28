@@ -1,131 +1,123 @@
-# LexProb — Probabilistic Legal Verification Language
+# The LexProb Project — Open Formalization & Probabilistic Verification of Law
 
-`lexprob` is a domain-specific language, static verifier, probabilistic inference engine, and domain-generalizable document-ingestion compiler for legal reasoning under uncertainty.
+**The LexProb Project** is an open formal-methods research initiative and static verification compiler for legal doctrine under uncertainty. It provides a domain-specific language (`.lex`), a static verifier enforcing jurisdictional supremacy and pinpoint authority grounding, a Monte Carlo probabilistic inference engine, and a public formalization registry.
 
-## Two-Layer Architecture: Formal Skeleton + Probabilistic Sublemmas
+---
 
-Rather than either collapsing legal doctrine into an opaque black-box regression or forcing open-textured standards into brittle deductive proofs, `lexprob` separates legal reasoning into two clean layers:
+## Architecture: Formal Deductive Skeletons & Probabilistic Sublemmas
 
-1. **Formalistic Deductive Skeleton (`state`, `move`, `rule`, `overrides`)**
-   - Exact Boolean conjunctions (e.g., all four *Olano* plain-error prongs, or *offer ∧ acceptance ∧ consideration* in contract formation) with zero compensatory leakage.
-   - Ordered stateful procedural/transactional moves (`timely_objection`, `affirmatively_consent`, `ratify_after_discovery`).
-   - Defeasible `overrides` hierarchies (e.g., jurisdictional dismissal > waiver > structural error > harmless/plain error).
-2. **Probabilistic Sublemmas (`sublemma`), Correlations (`correlate`) & Exogenous Facts (`fact`)**
-   - Open-textured evaluative leaf predicates (`error_is_plain`, `affects_substantial_rights`, `impugns_fairness_integrity`, `valid_consideration`) calibrated from real case corpora via MAP logistic regression or Beta priors with explicit `n_cases` epistemic credible intervals and verbatim citations.
-   - Gaussian-copula leaf correlations (`correlate { sublemma_a, sublemma_b, rho: 0.60, cite: [...] }`) preserving exact marginals while modeling joint dependence across prongs.
-   - Jurisdictional inheritance (`domain EleventhCircuitAppellate extends "compiled_appellate.lex" { jurisdiction: "us.fed.cir11" }`) with static vertical supremacy (`E047` *lex superior*) verification across merged parent and child modules.
-   - Common Random Numbers (CRN) counterfactual sensitivity analysis over facts, sublemmas, and moves.
+Rather than collapsing legal doctrine into opaque statistical regressions or forcing open-textured legal standards into brittle deductive rules, `lexprob` separates legal reasoning into two explicit layers:
 
-## Registered Domain Packs
+1. **Formalistic Deductive Skeleton (`state`, `move`, `rule`, `overrides`, `extends`)**
+   - Exact Boolean conjunctions (e.g., all four *Olano* plain-error prongs, *offer ∧ acceptance ∧ consideration* in contract formation, or strict *Brady* / *Strickland* / *Daubert* gates) with zero compensatory leakage.
+   - Ordered stateful procedural and transactional moves with deterministic precondition tracing.
+   - Defeasible `overrides` hierarchies and cross-file jurisdictional inheritance (`extends`) checked statically against vertical *lex superior* supremacy (`E047`).
+   - Temporal effective-date bounds (`effective_from`, `effective_until`, `as_of`) for statutory and rule amendments.
+2. **Probabilistic Leaf Sublemmas (`sublemma`), Correlations (`correlate`) & Exogenous Facts (`fact`)**
+   - Open-textured evaluative leaf predicates calibrated from judicial opinions via L2-regularized MAP logistic regression or Beta priors, with honest `n_cases: 0` (`prior_only`) disclosure when uncalibrated.
+   - Gaussian-copula leaf correlations (`correlate { a, b, rho: 0.60, cite: [...] }`) preserving exact marginals while modeling joint dependence across doctrinal prongs.
+   - Common Random Numbers (CRN) counterfactual sensitivity analysis and competing-reading premise attribution (`compare-readings`).
 
-List all registered legal domain packs:
+---
 
-```bash
-python3 -m lexprob.cli domains
-```
+## Verified Registry Coverage
 
-Built-in packs:
-- **`appellate`** — Federal Appellate Review (preservation, waiver, strict four-prong *Olano* plain error, *Chapman*/*Kotteakos* harmless error, structural & jurisdictional exceptions).
-- **`contracts`** — Contract Formation & Unconscionability (strict conjunctive formation skeleton over offer/acceptance/consideration, fraud & ratification overrides, and procedural/substantive unconscionability balancing).
-- **`torts`** — Florida Negligence & Comparative Fault (strict conjunctive duty/breach/causation/damages gate, *McCain* zone-of-risk duty overriding Restatement (Third) § 7, and Fla. Stat. § 768.81 modified comparative fault after ch. 2023-15, including the greater-than-50-percent bar and medical-negligence carve-out).
+The registry currently ships **4 built-in domain packs** (`lexprob domains`) and **20 statically verified, pinpoint-audited `.lex` modules** spanning **13 canonical U.S. law subjects** (see [`DOMAINS_GUIDE.md`](./DOMAINS_GUIDE.md) and [`domains/README.md`](./domains/README.md)):
+
+- **Built-in Domain Packs:** `appellate` (Federal Appellate Review), `civpro_12b6` (Federal Pleading Sufficiency, Rules 8 & 9(b)), `contracts` (Contract Formation, Fraud/Ratification & Unconscionability), `torts` (Florida Negligence & Modified Comparative Fault).
+- **Standalone Verified `.lex` Modules:** Administrative Law (`apa_review`), Civil Procedure (`civpro_12b6`, `vess`), Corporate & Fiduciary Law (`fiduciary_duties`), Criminal Procedure (`fourth_amendment_warrants`, `terry_stops_and_seizures`, `miranda_and_interrogations`, `counsel_and_iac`, `pretrial_brady_speedy_trial`, `resolution_pleas_juries_double_jeopardy`), Federal Evidence (`sorter_relevance_best_evidence`, `propensity_character_habit`, `impeachment_and_opinions`, `hearsay`, `privileges_and_policy_exclusions`), Health Law (`hipaa_common_rule`, `hospital_liability_peer_review`, `fraud_and_abuse_fca_aks_stark`, `emtala_and_treatment_duties`), and Torts (`torts_fl`).
+
+---
+
+## Governance, Methodology & Epistemic Standards
+
+Every contribution merged into the registry must satisfy six machine-checked standards:
+
+1. **Two-Layer Separation:** Formal rules, moves, and overrides are authored strictly from primary legal authority; empirical case corpora calibrate only evaluative leaf sublemmas.
+2. **Vertical *Lex Superior* Supremacy (`E047`):** Lower-court rules may not override binding higher-court rules within the same judicial hierarchy; state supreme courts and enacted state statutes govern state-law questions under *Erie*.
+3. **Pinpoint Primary-Authority Audit (`lexprob audit`):** Every `move`, `sublemma`, and `rule` must cite verifiable pinpoint primary authority (rejecting placeholders and unpinned case citations with non-zero exit code).
+4. **Honest Calibration & Held-Out Validation (`lexprob eval-calibration`):** Uncalibrated leaves explicitly declare `n_cases: 0` (`prior_only`). Calibrated models are evaluated via held-out k-fold cross-validation (Brier score, Brier Skill Score, Expected Calibration Error) and never graded on training data.
+5. **Priest–Klein Selection-Bias Disclosure:** Published judicial opinions represent a non-random sample of litigated disputes (Priest & Klein, 13 J. Legal Stud. 1 (1984)); calibrated probabilities reflect litigated-case dispositions, not unconditional population base rates.
+6. **Adversarial Challenge Rounds (`lexprob challenge`):** Any declaration may be formally challenged for contrary authority, missed exceptions, defective pinpoints, or empirical bias; open challenges are surfaced as `CONTESTED` in `lexprob audit` and on the public registry site.
+
+---
 
 ## Quickstart
 
 ```bash
-# 1. Ingest a corpus of appellate opinions into a calibrated .lex program
+# 1. List registered domain packs
+python3 -m lexprob.cli domains
+
+# 2. Ingest a corpus of judicial opinions into a calibrated .lex program
 python3 -m lexprob.cli ingest examples/appellate_corpus -o examples/compiled_appellate.lex --pack appellate
 
-# 2. Statically verify the .lex program (types, override cycles, sublemmas, reachability, citations)
+# 3. Statically verify types, override DAG, temporal bounds, and lex superior supremacy (E047)
 python3 -m lexprob.cli check examples/compiled_appellate.lex
 
-# 3. Print a Doctrinal & Calibration Audit Table (every move, sublemma, and rule with pinpoint citations & n_cases)
+# 4. Run the strict pinpoint primary-authority & calibration audit
 python3 -m lexprob.cli audit examples/compiled_appellate.lex
 python3 -m lexprob.cli audit examples/compiled_appellate.lex --markdown
 
-# 4. Run probabilistic inference, sublemma pass rates, trajectory, and CRN sensitivity
+# 5. Evaluate outcome probabilities, sublemma pass rates, event trace, and CRN sensitivity
 python3 -m lexprob.cli run examples/compiled_appellate.lex -s "Unpreserved Error Under Plain-Error Review (Olano)"
 
-# 5. Generate a standalone interactive HTML report (with sublemma pass rates & live What-If sandbox)
+# 6. Generate a standalone interactive HTML verification report
 python3 -m lexprob.cli report examples/compiled_appellate.lex -o examples/appellate_report.html \
   -s "Unpreserved Error Under Plain-Error Review (Olano)"
 
-# 6. Build a complete static public formalization website (Lean Blueprints style, ready for GitHub Pages)
+# 7. Build the static public formalization registry website
 python3 -m lexprob.cli build-site -o _site
 ```
 
-## Filtering Mixed Corpora to Judicial Opinions Only
+## Corpus Filtering & Gemini Decisions API Extraction
 
-When ingesting mixed directories that contain both judicial opinions and Solicitor General / party briefs (such as `data/scotus_appellate_slice` or `data/drive_corpus/bench_prose_corpus`), pass `--opinions-only` to automatically exclude party briefs and certiorari petitions:
-
-```bash
-python3 -m lexprob.cli ingest data/scotus_appellate_slice -o out/scotus_appellate.lex \
-  --pack appellate --opinions-only
-```
-
-## Using Another Domain Pack (`--pack contracts`)
-
-```bash
-python3 -m lexprob.cli ingest /path/to/contract_cases -o out/contracts.lex --pack contracts
-python3 -m lexprob.cli check out/contracts.lex
-python3 -m lexprob.cli run out/contracts.lex
-```
-
-## Zero-Output-Token Extraction with Gemini Decisions API (`--backend decision`)
-
-For arbitrary real-world legal opinions and PDFs, use `--backend decision` (powered by `gemini-decision-1` via `POST https://generativelanguage.googleapis.com/v1beta/decisions`) to score every domain-pack fact, move, sublemma, and disposition in a single forward pass:
+When ingesting mixed directories that contain both judicial opinions and party or amicus briefs, pass `--opinions-only` to exclude briefs and certiorari petitions. For automated extraction over arbitrary opinion corpora, use `--backend decision` (powered by `gemini-decision-1`):
 
 ```bash
 export GEMINI_API_KEY="your-key"
-python3 -m lexprob.cli ingest data/scotus_appellate_slice -o out/scotus_decision.lex \
+python3 -m lexprob.cli ingest path/to/opinions/ -o out/calibrated.lex \
   --pack appellate --opinions-only --backend decision
 ```
 
-## Git-Native Opinion Calibration (`submit-opinion` & `recalibrate`)
-
-External agents and contributors can submit deduplicated, SHA-256-hashed opinion calibration records (from a local file or public URL) to `calibrations/<pack>/<jurisdiction>/records.jsonl` and recompile Bayesian weights via PR:
+## Git-Native Opinion Calibration, Diffs, Readings & Challenges
 
 ```bash
-# Submit an opinion from a local file or public URL
+# Submit an individual opinion (local file or public URL) to the deduplicated JSONL calibration store
 python3 -m lexprob.cli submit-opinion --file path/to/opinion.txt \
   --pack appellate --jurisdiction us.fed.cir11 --backend offline --opinions-only
 
-# Recalibrate a verified .lex program from stored JSONL records
+# Recompile calibrated Bayesian weights from stored JSONL records
 python3 -m lexprob.cli recalibrate --pack appellate --jurisdiction us.fed.cir11 \
   -o examples/cir11_calibrated_appellate.lex
-```
 
-## Circuit-Split & Forum-Shopping Diff (`lexprob diff`)
-
-Compare two jurisdictional `.lex` modules structurally and probabilistically using Common Random Numbers:
-
-```bash
-python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_circuit_appellate.lex \
-  -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"
-```
-
-## Held-Out Calibration Eval, Native Question Generation, Competing Readings & Challenges
-
-```bash
-# Held-out k-fold Brier score / BSS / ECE calibration evaluation
+# Evaluate held-out k-fold Brier score, BSS, and ECE
 python3 -m lexprob.cli eval-calibration --pack appellate
 
-# Auto-generate official gemini-decision-1 JSON schema from any .lex file
+# Auto-generate an official gemini-decision-1 JSON question schema directly from any .lex file
 python3 -m lexprob.cli emit-questions domains/civpro_12b6.lex
+
+# Compare two jurisdictions structurally and probabilistically (CRN)
+python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_circuit_appellate.lex \
+  -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"
 
 # Compare two competing legal readings with CRN premise attribution
 python3 -m lexprob.cli compare-readings domains/civpro_12b6.lex \
   --reading-a requires_particularity=false --reading-b requires_particularity=true \
   -m file_motion_to_dismiss
 
-# Record an adversarial doctrinal or empirical challenge (surfaced in lexprob audit & site)
+# Record an adversarial doctrinal or empirical challenge (surfaced in audit & registry site)
 python3 -m lexprob.cli challenge domains/civpro_12b6.lex \
   --target rule_9b_deficiency --kind contrary_authority \
   --cite "Vess v. Ciba-Geigy Corp. USA, 317 F.3d 1097, 1103-05 (9th Cir. 2003)" \
-  --summary "9th Cir applies Rule 9(b) to claims grounded in fraud."
+  --summary "Ninth Circuit applies Rule 9(b) to non-fraud claims grounded in fraud."
 ```
 
-## Running Tests
+## Contributing & Running Tests
+
+See [`CONTRIBUTING_AGENTS.md`](./CONTRIBUTING_AGENTS.md) and [`DOMAINS_GUIDE.md`](./DOMAINS_GUIDE.md) for the open formalization protocol and zero-conflict directory taxonomy.
 
 ```bash
 python3 -m pytest -v
 ```
+
+Licensed under the [MIT License](./LICENSE).

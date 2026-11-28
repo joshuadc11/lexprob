@@ -532,7 +532,7 @@ def _render_domain_page(
 <div class="page">
   <div style="margin-bottom:16px;font-size:13.5px;"><a href="index.html">&larr; Back to Public Formalization Scoreboard</a></div>
   <header>
-    <div class="kicker">LexProb Domain Formalization Blueprint</div>
+    <div class="kicker">The LexProb Project &mdash; Open Legal Formalization Registry</div>
     <h1>{html.escape(dom_name)}</h1>
     <p class="subtitle">{html.escape(dom_desc)}</p>
     <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -1330,9 +1330,9 @@ def _render_index_page(
 <body>
 <div class="page">
   <header>
-    <div class="kicker">LexProb Legal Formalization Blueprint</div>
+    <div class="kicker">The LexProb Project &mdash; Open Legal Formalization Registry</div>
     <h1>Public Formalization Scoreboard</h1>
-    <p class="subtitle">Machine-checked legal doctrine separating formal deductive skeletons from empirically calibrated probabilistic sublemmas across U.S. jurisdictional hierarchies.</p>
+    <p class="subtitle">An open, machine-checked registry of legal doctrine separating formal deductive skeletons from empirically calibrated probabilistic sublemmas across U.S. jurisdictional hierarchies.</p>
   </header>
 
   <div class="kpi-grid">
