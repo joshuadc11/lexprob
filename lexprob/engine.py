@@ -35,6 +35,16 @@ def _std_normal_cdf(z: float) -> float:
     return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
 
+def _is_active_as_of(effective_from: str, effective_until: str, as_of: Optional[str]) -> bool:
+    if not as_of:
+        return True
+    if effective_from and effective_from > as_of:
+        return False
+    if effective_until and effective_until < as_of:
+        return False
+    return True
+
+
 def _sample_dist(dist: Distribution, rng: random.Random) -> Any:
     k = dist.kind
     p = dist.params
@@ -228,12 +238,14 @@ class EvaluationResult:
     sublemma_stats: List[SublemmaStats] = field(default_factory=list)
     event_trace: List[MoveEvent] = field(default_factory=list)
     scenario_description: str = ""
+    as_of: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "domain_name": self.domain_name,
             "scenario_name": self.scenario_name,
             "scenario_description": self.scenario_description,
+            "as_of": self.as_of,
             "target_outcome": self.target_outcome,
             "n_epistemic_draws": self.n_epistemic_draws,
             "n_aleatoric_draws": self.n_aleatoric_draws,
@@ -378,6 +390,7 @@ def _run_single_draw(
     sublemma_ep: Dict[str, Dict[str, Any]],
     rng: random.Random,
     trace: Optional[List[MoveEvent]] = None,
+    as_of: Optional[str] = None,
 ) -> Tuple[str, str, List[bool], Dict[str, bool]]:
     """Run one aleatoric draw: sample facts, execute moves, evaluate sublemmas, evaluate rules."""
     env: Dict[str, Any] = {}
@@ -446,7 +459,9 @@ def _run_single_draw(
 
     sublemma_vals: Dict[str, bool] = {}
     for sl in program.sublemmas:
-        if sl.name in obs_map:
+        if not _is_active_as_of(sl.effective_from, sl.effective_until, as_of):
+            val = False
+        elif sl.name in obs_map:
             obs = obs_map[sl.name]
             val = bool(_sample_dist(obs, rng)) if isinstance(obs, Distribution) else bool(obs)
         elif sl.expr is not None:
@@ -473,6 +488,8 @@ def _run_single_draw(
     chosen_rule: str = "<default_outcome>"
 
     for r in ordered_rules:
+        if not _is_active_as_of(r.effective_from, r.effective_until, as_of):
+            continue
         if r.name in suppressed:
             continue
         if not bool(_eval_expr(r.when, env)):
@@ -529,6 +546,7 @@ def _estimate_distribution(
     rng: random.Random,
     track_provenance: bool = False,
     trace: Optional[List[MoveEvent]] = None,
+    as_of: Optional[str] = None,
 ) -> Tuple[Dict[str, Tuple[float, float, float]], Counter, List[float], Dict[str, Tuple[float, float, float]]]:
     """Run hierarchical Monte Carlo and return outcome stats, provenance counts, move rates, and sublemma stats."""
     assert program.domain is not None
@@ -546,7 +564,7 @@ def _estimate_distribution(
         local_sl_hits: Counter = Counter()
         for _ in range(n_aleatoric):
             out, rname, applied, sl_vals = _run_single_draw(
-                program, ordered_rules, obs_map, moves, ep, sl_ep, rng, trace
+                program, ordered_rules, obs_map, moves, ep, sl_ep, rng, trace, as_of=as_of
             )
             trace = None  # Record just the first draw of the primary evaluation.
             local_counts[out] += 1
@@ -585,6 +603,7 @@ def evaluate_scenario(
     *,
     observations: Optional[Dict[str, Any]] = None,
     moves: Optional[List[str]] = None,
+    as_of: Optional[str] = None,
     target_outcome: Optional[str] = None,
     n_epistemic: int = 40,
     n_aleatoric: int = 200,
@@ -602,6 +621,8 @@ def evaluate_scenario(
     ordered_rules = _topological_rules(program.rules)
     rule_map = program.rule_map()
     move_map = program.move_map()
+
+    effective_as_of = as_of if as_of is not None else (scenario.as_of if scenario and scenario.as_of else None)
 
     # Build observation map and move sequence
     obs_map: Dict[str, Any] = {}
@@ -632,7 +653,16 @@ def evaluate_scenario(
     # 1. Primary hierarchical Monte Carlo evaluation
     event_trace: List[MoveEvent] = []
     summary, prov_counts, move_rates, sublemma_summary = _estimate_distribution(
-        program, ordered_rules, obs_map, move_seq, n_epistemic, n_aleatoric, rng, track_provenance=True, trace=event_trace
+        program,
+        ordered_rules,
+        obs_map,
+        move_seq,
+        n_epistemic,
+        n_aleatoric,
+        rng,
+        track_provenance=True,
+        trace=event_trace,
+        as_of=effective_as_of,
     )
 
     outcome_stats = [
@@ -689,7 +719,7 @@ def evaluate_scenario(
         for step_idx in range(len(move_seq) + 1):
             prefix = move_seq[:step_idx]
             step_sum, _, step_rates, _ = _estimate_distribution(
-                program, ordered_rules, obs_map, prefix, traj_ep, traj_al, random.Random(seed + 100 + step_idx)
+                program, ordered_rules, obs_map, prefix, traj_ep, traj_al, random.Random(seed + 100 + step_idx), as_of=effective_as_of
             )
             mv_name = prefix[-1] if prefix else None
             actor = move_map[mv_name].actor if mv_name else "baseline"
@@ -727,10 +757,10 @@ def evaluate_scenario(
             hi_obs = dict(obs_map, **{f.name: hi_val})
             pair_seed = seed + 1000 + idx
             lo_sum, _, _, _ = _estimate_distribution(
-                program, ordered_rules, lo_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed)
+                program, ordered_rules, lo_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed), as_of=effective_as_of
             )
             hi_sum, _, _, _ = _estimate_distribution(
-                program, ordered_rules, hi_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed)
+                program, ordered_rules, hi_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed), as_of=effective_as_of
             )
             p_lo, p_hi = lo_sum[target][0], hi_sum[target][0]
             sensitivity.append(
@@ -755,10 +785,10 @@ def evaluate_scenario(
             hi_obs = dict(obs_map, **{sl.name: True})
             pair_seed = seed + 2000 + idx
             lo_sum, _, _, _ = _estimate_distribution(
-                program, ordered_rules, lo_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed)
+                program, ordered_rules, lo_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed), as_of=effective_as_of
             )
             hi_sum, _, _, _ = _estimate_distribution(
-                program, ordered_rules, hi_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed)
+                program, ordered_rules, hi_obs, move_seq, sens_ep, sens_al, random.Random(pair_seed), as_of=effective_as_of
             )
             p_lo, p_hi = lo_sum[target][0], hi_sum[target][0]
             sensitivity.append(
@@ -776,7 +806,7 @@ def evaluate_scenario(
         # Perturb moves using Common Random Numbers against a paired baseline
         move_base_seed = seed + 3000
         paired_base_sum, _, _, _ = _estimate_distribution(
-            program, ordered_rules, obs_map, move_seq, sens_ep, sens_al, random.Random(move_base_seed)
+            program, ordered_rules, obs_map, move_seq, sens_ep, sens_al, random.Random(move_base_seed), as_of=effective_as_of
         )
         paired_base_prob = paired_base_sum[target][0]
 
@@ -784,7 +814,7 @@ def evaluate_scenario(
             if mv.name in move_seq:
                 alt_moves = [m for m in move_seq if m != mv.name]
                 alt_sum, _, _, _ = _estimate_distribution(
-                    program, ordered_rules, obs_map, alt_moves, sens_ep, sens_al, random.Random(move_base_seed)
+                    program, ordered_rules, obs_map, alt_moves, sens_ep, sens_al, random.Random(move_base_seed), as_of=effective_as_of
                 )
                 p_without = alt_sum[target][0]
                 sensitivity.append(
@@ -801,7 +831,7 @@ def evaluate_scenario(
             else:
                 alt_moves = move_seq + [mv.name]
                 alt_sum, _, _, _ = _estimate_distribution(
-                    program, ordered_rules, obs_map, alt_moves, sens_ep, sens_al, random.Random(move_base_seed)
+                    program, ordered_rules, obs_map, alt_moves, sens_ep, sens_al, random.Random(move_base_seed), as_of=effective_as_of
                 )
                 p_with = alt_sum[target][0]
                 sensitivity.append(
@@ -831,6 +861,7 @@ def evaluate_scenario(
         moves_executed=move_seq,
         event_trace=event_trace,
         scenario_description=scenario.description if scenario else "",
+        as_of=effective_as_of or "",
         observations_summary=obs_summary,
         sublemma_stats=sublemma_stats,
     )

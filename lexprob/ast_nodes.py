@@ -148,6 +148,8 @@ class SublemmaDecl:
     decider: str = ""
     quote: str = ""
     source_url: str = ""
+    effective_from: str = ""
+    effective_until: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 
@@ -170,6 +172,8 @@ class RuleDecl:
     decider: str = ""
     quote: str = ""
     source_url: str = ""
+    effective_from: str = ""
+    effective_until: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 
@@ -187,6 +191,7 @@ class ScenarioDecl:
     observations: List[Observation] = field(default_factory=list)
     moves: List[str] = field(default_factory=list)
     description: str = ""
+    as_of: str = ""
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 

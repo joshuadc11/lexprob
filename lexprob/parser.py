@@ -81,6 +81,9 @@ class Parser:
             "quote",
             "source_url",
             "law_type",
+            "effective_from",
+            "effective_until",
+            "as_of",
         }:
             return self.advance()
         raise ParseError(f"Expected identifier, got {tok.kind} ({tok.value!r})", tok.span)
@@ -292,6 +295,8 @@ class Parser:
         decider = ""
         quote = ""
         source_url = ""
+        effective_from = ""
+        effective_until = ""
 
         while self.peek().kind != "RBRACE":
             tok = self.peek()
@@ -338,6 +343,14 @@ class Parser:
                 self.advance()
                 self.expect("COLON")
                 source_url = self.expect("STRING").value
+            elif tok.kind == "EFFECTIVE_FROM":
+                self.advance()
+                self.expect("COLON")
+                effective_from = self.expect("STRING").value
+            elif tok.kind == "EFFECTIVE_UNTIL":
+                self.advance()
+                self.expect("COLON")
+                effective_until = self.expect("STRING").value
             else:
                 raise ParseError(f"Unexpected field {tok.value!r} in sublemma block", tok.span)
             self.match("COMMA", "SEMI")
@@ -356,6 +369,8 @@ class Parser:
             decider=decider,
             quote=quote,
             source_url=source_url,
+            effective_from=effective_from,
+            effective_until=effective_until,
             span=kw.span,
         )
 
@@ -412,6 +427,8 @@ class Parser:
         decider = ""
         quote = ""
         source_url = ""
+        effective_from = ""
+        effective_until = ""
 
         while self.peek().kind != "RBRACE":
             tok = self.peek()
@@ -477,6 +494,14 @@ class Parser:
                 self.advance()
                 self.expect("COLON")
                 source_url = self.expect("STRING").value
+            elif tok.kind == "EFFECTIVE_FROM":
+                self.advance()
+                self.expect("COLON")
+                effective_from = self.expect("STRING").value
+            elif tok.kind == "EFFECTIVE_UNTIL":
+                self.advance()
+                self.expect("COLON")
+                effective_until = self.expect("STRING").value
             else:
                 raise ParseError(f"Unexpected field {tok.value!r} in rule block", tok.span)
             self.match("COMMA", "SEMI")
@@ -503,6 +528,8 @@ class Parser:
             decider=decider,
             quote=quote,
             source_url=source_url,
+            effective_from=effective_from,
+            effective_until=effective_until,
             span=kw.span,
         )
 
@@ -551,12 +578,17 @@ class Parser:
         observations: List[Observation] = []
         moves: List[str] = []
         description = ""
+        as_of = ""
         while self.peek().kind != "RBRACE":
             tok = self.peek()
             if tok.kind == "DESCRIPTION":
                 self.advance()
                 self.expect("COLON")
                 description = self.expect("STRING").value
+            elif tok.kind == "AS_OF":
+                self.advance()
+                self.expect("COLON")
+                as_of = self.expect("STRING").value
             elif tok.kind == "OBSERVE":
                 self.advance()
                 self.expect("COLON")
@@ -588,6 +620,7 @@ class Parser:
             observations=observations,
             moves=moves,
             description=description,
+            as_of=as_of,
             span=kw.span,
         )
 

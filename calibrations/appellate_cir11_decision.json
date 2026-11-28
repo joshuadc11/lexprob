@@ -1,0 +1,705 @@
+[
+  {
+    "case_id": "cir11_01_ca11_2008-06-04_opinion-78058",
+    "citation": "Cir11 01 Ca11 2008-06-04 Opinion-78058",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.446,
+      "prejudice_strength": 0.723,
+      "fairness_integrity_impact": 0.616,
+      "government_evidence_strength": 0.316
+    },
+    "moves": [
+      "timely_objection",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "reversed_remanded",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_01_ca11_2008-06-04_opinion-78058.txt"
+  },
+  {
+    "case_id": "cir11_02_ca11_2026-02-20_govinfo-USCOURTS-ca11-23-11061-0",
+    "citation": "Cir11 02 Ca11 2026-02-20 Govinfo-Uscourts-Ca11-23-11061-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.341,
+      "prejudice_strength": 0.143,
+      "fairness_integrity_impact": 0.345,
+      "government_evidence_strength": 0.787
+    },
+    "moves": [
+      "timely_objection"
+    ],
+    "rule_category": "no_error",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_02_ca11_2026-02-20_govinfo-USCOURTS-ca11-23-11061-0.txt"
+  },
+  {
+    "case_id": "cir11_03_x-fe7b9d3894",
+    "citation": "Cir11 03 X-Fe7B9D3894",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.47,
+      "prejudice_strength": 0.213,
+      "fairness_integrity_impact": 0.281,
+      "government_evidence_strength": 0.474
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "no_error",
+    "outcome": "affirmed_waived",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_03_x-fe7b9d3894.txt"
+  },
+  {
+    "case_id": "cir11_04_ca11_2010-05-28_opinion-147511",
+    "citation": "Cir11 04 Ca11 2010-05-28 Opinion-147511",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.691,
+      "prejudice_strength": 0.942,
+      "fairness_integrity_impact": 0.764,
+      "government_evidence_strength": 0.177
+    },
+    "moves": [
+      "timely_objection",
+      "raise_in_opening_brief",
+      "appellee_forfeits_harmlessness"
+    ],
+    "rule_category": "harmless_error_constitutional",
+    "outcome": "reversed_remanded",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": true
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_04_ca11_2010-05-28_opinion-147511.txt"
+  },
+  {
+    "case_id": "cir11_05_ca11_2002-04-30_opinion-cap9437505",
+    "citation": "Cir11 05 Ca11 2002-04-30 Opinion-Cap9437505",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.309,
+      "prejudice_strength": 0.731,
+      "fairness_integrity_impact": 0.653,
+      "government_evidence_strength": 0.323
+    },
+    "moves": [
+      "affirmatively_consent"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_waived",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_05_ca11_2002-04-30_opinion-cap9437505.txt"
+  },
+  {
+    "case_id": "cir11_06_ca11_2007-07-17_opinion-77747",
+    "citation": "Cir11 06 Ca11 2007-07-17 Opinion-77747",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.669,
+      "prejudice_strength": 0.07,
+      "fairness_integrity_impact": 0.101,
+      "government_evidence_strength": 0.88
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_06_ca11_2007-07-17_opinion-77747.txt"
+  },
+  {
+    "case_id": "cir11_07_x-6f268b1836",
+    "citation": "Cir11 07 X-6F268B1836",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.579,
+      "prejudice_strength": 0.755,
+      "fairness_integrity_impact": 0.634,
+      "government_evidence_strength": 0.817
+    },
+    "moves": [
+      "appellee_forfeits_harmlessness"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "reversed_remanded",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": true
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_07_x-6f268b1836.txt"
+  },
+  {
+    "case_id": "cir11_08_x-e010d36647",
+    "citation": "Cir11 08 X-E010D36647",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.309,
+      "prejudice_strength": 0.429,
+      "fairness_integrity_impact": 0.341,
+      "government_evidence_strength": 0.854
+    },
+    "moves": [
+      "raise_in_opening_brief",
+      "appellee_forfeits_harmlessness"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_08_x-e010d36647.txt"
+  },
+  {
+    "case_id": "cir11_09_ca11_2007-05-10_opinion-77694",
+    "citation": "Cir11 09 Ca11 2007-05-10 Opinion-77694",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": true,
+      "error_obviousness": 0.669,
+      "prejudice_strength": 0.728,
+      "fairness_integrity_impact": 0.483,
+      "government_evidence_strength": 0.435
+    },
+    "moves": [],
+    "rule_category": "waiver_bar",
+    "outcome": "reversed_remanded",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_09_ca11_2007-05-10_opinion-77694.txt"
+  },
+  {
+    "case_id": "cir11_10_ca11_2017-08-18_govinfo-USCOURTS-ca11-14-15205-0",
+    "citation": "Cir11 10 Ca11 2017-08-18 Govinfo-Uscourts-Ca11-14-15205-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.424,
+      "prejudice_strength": 0.125,
+      "fairness_integrity_impact": 0.35,
+      "government_evidence_strength": 0.906
+    },
+    "moves": [
+      "timely_objection",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "no_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_10_ca11_2017-08-18_govinfo-USCOURTS-ca11-14-15205-0.txt"
+  },
+  {
+    "case_id": "cir11_11_ca11_2014-09-11_govinfo-USCOURTS-ca11-12-14502-0",
+    "citation": "Cir11 11 Ca11 2014-09-11 Govinfo-Uscourts-Ca11-12-14502-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.377,
+      "prejudice_strength": 0.629,
+      "fairness_integrity_impact": 0.43,
+      "government_evidence_strength": 0.492
+    },
+    "moves": [
+      "timely_objection",
+      "affirmatively_consent",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "waiver_bar",
+    "outcome": "affirmed_waived",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_11_ca11_2014-09-11_govinfo-USCOURTS-ca11-12-14502-0.txt"
+  },
+  {
+    "case_id": "cir11_12_ca11_2011-10-26_opinion-616097",
+    "citation": "Cir11 12 Ca11 2011-10-26 Opinion-616097",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.545,
+      "prejudice_strength": 0.27,
+      "fairness_integrity_impact": 0.396,
+      "government_evidence_strength": 0.796
+    },
+    "moves": [],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_12_ca11_2011-10-26_opinion-616097.txt"
+  },
+  {
+    "case_id": "cir11_13_x-957e7876a1",
+    "citation": "Cir11 13 X-957E7876A1",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.202,
+      "prejudice_strength": 0.193,
+      "fairness_integrity_impact": 0.222,
+      "government_evidence_strength": 0.43
+    },
+    "moves": [
+      "affirmatively_consent",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "waiver_bar",
+    "outcome": "affirmed_waived",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_13_x-957e7876a1.txt"
+  },
+  {
+    "case_id": "cir11_14_ca11_2024-04-29_CA11-2210742-56-1-brasher",
+    "citation": "Cir11 14 Ca11 2024-04-29 Ca11-2210742-56-1-Brasher",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.893,
+      "prejudice_strength": 0.107,
+      "fairness_integrity_impact": 0.113,
+      "government_evidence_strength": 0.76
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "reversed_remanded",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_14_ca11_2024-04-29_CA11-2210742-56-1-brasher.txt"
+  },
+  {
+    "case_id": "cir11_15_ca11_2022-01-13_opinion-6234061",
+    "citation": "Cir11 15 Ca11 2022-01-13 Opinion-6234061",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.448,
+      "prejudice_strength": 0.701,
+      "fairness_integrity_impact": 0.81,
+      "government_evidence_strength": 0.702
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": true
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_15_ca11_2022-01-13_opinion-6234061.txt"
+  },
+  {
+    "case_id": "cir11_16_ca11_2025-11-05_govinfo-USCOURTS-ca11-23-10776-0",
+    "citation": "Cir11 16 Ca11 2025-11-05 Govinfo-Uscourts-Ca11-23-10776-0",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.725,
+      "prejudice_strength": 0.186,
+      "fairness_integrity_impact": 0.37,
+      "government_evidence_strength": 0.791
+    },
+    "moves": [
+      "affirmatively_consent",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_16_ca11_2025-11-05_govinfo-USCOURTS-ca11-23-10776-0.txt"
+  },
+  {
+    "case_id": "cir11_17_ca11_2012-10-24_govinfo-USCOURTS-ca11-10-13397-0",
+    "citation": "Cir11 17 Ca11 2012-10-24 Govinfo-Uscourts-Ca11-10-13397-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.306,
+      "prejudice_strength": 0.204,
+      "fairness_integrity_impact": 0.38,
+      "government_evidence_strength": 0.828
+    },
+    "moves": [
+      "timely_objection",
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "waiver_bar",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_17_ca11_2012-10-24_govinfo-USCOURTS-ca11-10-13397-0.txt"
+  },
+  {
+    "case_id": "cir11_18_ca11_2015-03-12_opinion-cap4073523",
+    "citation": "Cir11 18 Ca11 2015-03-12 Opinion-Cap4073523",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.53,
+      "prejudice_strength": 0.176,
+      "fairness_integrity_impact": 0.309,
+      "government_evidence_strength": 0.727
+    },
+    "moves": [],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_18_ca11_2015-03-12_opinion-cap4073523.txt"
+  },
+  {
+    "case_id": "cir11_19_ca11_2014-02-21_opinion-2654115",
+    "citation": "Cir11 19 Ca11 2014-02-21 Opinion-2654115",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.206,
+      "prejudice_strength": 0.598,
+      "fairness_integrity_impact": 0.304,
+      "government_evidence_strength": 0.812
+    },
+    "moves": [
+      "appellee_forfeits_harmlessness"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_19_ca11_2014-02-21_opinion-2654115.txt"
+  },
+  {
+    "case_id": "cir11_20_ca11_2002-08-06_opinion-75961",
+    "citation": "Cir11 20 Ca11 2002-08-06 Opinion-75961",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.215,
+      "prejudice_strength": 0.281,
+      "fairness_integrity_impact": 0.498,
+      "government_evidence_strength": 0.939
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "no_error",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_20_ca11_2002-08-06_opinion-75961.txt"
+  },
+  {
+    "case_id": "cir11_21_ca11_2024-10-04_govinfo-USCOURTS-ca11-22-12518-0",
+    "citation": "Cir11 21 Ca11 2024-10-04 Govinfo-Uscourts-Ca11-22-12518-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.403,
+      "prejudice_strength": 0.615,
+      "fairness_integrity_impact": 0.295,
+      "government_evidence_strength": 0.526
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "no_error",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_21_ca11_2024-10-04_govinfo-USCOURTS-ca11-22-12518-0.txt"
+  },
+  {
+    "case_id": "cir11_22_ca11_2026-04-20_CA11-2113123-94-1-abudu-majority",
+    "citation": "Cir11 22 Ca11 2026-04-20 Ca11-2113123-94-1-Abudu-Majority",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.278,
+      "prejudice_strength": 0.259,
+      "fairness_integrity_impact": 0.243,
+      "government_evidence_strength": 0.622
+    },
+    "moves": [
+      "raise_in_opening_brief"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_22_ca11_2026-04-20_CA11-2113123-94-1-abudu-majority.txt"
+  },
+  {
+    "case_id": "cir11_23_ca11_2013-06-28_govinfo-USCOURTS-ca11-11-14158-0",
+    "citation": "Cir11 23 Ca11 2013-06-28 Govinfo-Uscourts-Ca11-11-14158-0",
+    "facts": {
+      "error_occurred": true,
+      "error_is_constitutional": true,
+      "error_is_structural": false,
+      "error_is_jurisdictional": false,
+      "error_obviousness": 0.792,
+      "prejudice_strength": 0.723,
+      "fairness_integrity_impact": 0.757,
+      "government_evidence_strength": 0.795
+    },
+    "moves": [
+      "raise_in_opening_brief",
+      "appellee_forfeits_harmlessness"
+    ],
+    "rule_category": "plain_error",
+    "outcome": "affirmed_harmless",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": true,
+      "affects_substantial_rights": true,
+      "impugns_fairness_integrity": true
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_23_ca11_2013-06-28_govinfo-USCOURTS-ca11-11-14158-0.txt"
+  },
+  {
+    "case_id": "cir11_24_ca11_2021-08-17_govinfo-USCOURTS-ca11-19-14353-0",
+    "citation": "Cir11 24 Ca11 2021-08-17 Govinfo-Uscourts-Ca11-19-14353-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": true,
+      "error_obviousness": 0.387,
+      "prejudice_strength": 0.268,
+      "fairness_integrity_impact": 0.443,
+      "government_evidence_strength": 0.758
+    },
+    "moves": [],
+    "rule_category": "jurisdictional_defect",
+    "outcome": "affirmed_forfeited",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_24_ca11_2021-08-17_govinfo-USCOURTS-ca11-19-14353-0.txt"
+  },
+  {
+    "case_id": "cir11_25_ca11_2026-05-05_govinfo-USCOURTS-ca11-19-15168-0",
+    "citation": "Cir11 25 Ca11 2026-05-05 Govinfo-Uscourts-Ca11-19-15168-0",
+    "facts": {
+      "error_occurred": false,
+      "error_is_constitutional": false,
+      "error_is_structural": false,
+      "error_is_jurisdictional": true,
+      "error_obviousness": 0.589,
+      "prejudice_strength": 0.264,
+      "fairness_integrity_impact": 0.129,
+      "government_evidence_strength": 0.67
+    },
+    "moves": [
+      "timely_objection"
+    ],
+    "rule_category": "jurisdictional_defect",
+    "outcome": "affirmed_waived",
+    "domain": "appellate",
+    "sublemmas": {
+      "error_is_plain": false,
+      "affects_substantial_rights": false,
+      "impugns_fairness_integrity": false
+    },
+    "prong_status": {},
+    "quote": "Evaluated via Gemini Decisions API (gemini-decision-1).",
+    "source_file": "cir11_25_ca11_2026-05-05_govinfo-USCOURTS-ca11-19-15168-0.txt"
+  }
+]

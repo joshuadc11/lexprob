@@ -405,3 +405,64 @@ def test_sublemma_calibration_status_prior_only_preliminary_calibrated():
     d = res.to_dict()
     statuses = {s["name"]: s["calibration_status"] for s in d["sublemma_stats"]}
     assert statuses == {"uncalibrated": "prior_only", "prelim": "preliminary", "cal": "calibrated"}
+
+
+def test_temporal_effective_dates_as_of_filtering():
+    """Rules and sublemmas outside the as_of date window are skipped cleanly."""
+    src = """
+    domain TemporalRegime {
+      jurisdiction: "us.fl.stat"
+      outcomes: [barred_modified, reduced_pure]
+      default_outcome: reduced_pure
+    }
+    fact fault_over_50: bool ~ bernoulli(1.0)
+
+    sublemma hb837_in_effect {
+      expr: true
+      effective_from: "2023-03-24"
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+
+    rule hb837_bar {
+      when: fault_over_50 and hb837_in_effect
+      priority: 10
+      effective_from: "2023-03-24"
+      yields: barred_modified
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+
+    rule pre_hb837_pure {
+      when: fault_over_50
+      priority: 5
+      effective_until: "2023-03-23"
+      yields: reduced_pure
+      cite: ["Hoffman v. Jones, 280 So. 2d 431, 438 (Fla. 1973)"]
+    }
+
+    scenario "PreReform" {
+      as_of: "2023-03-01"
+      observe: { fault_over_50 = true }
+    }
+    """
+    prog = parse_lex(src)
+
+    # Pre-reform (from scenario.as_of): hb837_in_effect is inactive (false) & hb837_bar is skipped
+    res_pre = evaluate_scenario(
+        prog, prog.scenarios[0], n_epistemic=10, n_aleatoric=50, seed=1,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    assert res_pre.as_of == "2023-03-01"
+    assert res_pre.to_dict()["as_of"] == "2023-03-01"
+    assert next(o.mean for o in res_pre.outcomes if o.outcome == "reduced_pure") == 1.0
+    assert next(o.mean for o in res_pre.outcomes if o.outcome == "barred_modified") == 0.0
+    assert res_pre.sublemma_stats[0].pass_rate == 0.0
+
+    # Post-reform (via as_of kwarg overriding scenario): hb837_in_effect & hb837_bar active
+    res_post = evaluate_scenario(
+        prog, prog.scenarios[0], as_of="2023-04-01", n_epistemic=10, n_aleatoric=50, seed=1,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    assert res_post.as_of == "2023-04-01"
+    assert next(o.mean for o in res_post.outcomes if o.outcome == "barred_modified") == 1.0
+    assert next(o.mean for o in res_post.outcomes if o.outcome == "reduced_pure") == 0.0
+    assert res_post.sublemma_stats[0].pass_rate == 1.0

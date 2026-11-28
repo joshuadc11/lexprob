@@ -129,7 +129,19 @@ def test_cli_ingest_check_run_report(tmp_path: Path, capsys):
     rc = main(["audit", str(hyp_lex)])
     assert rc == 1
     hyp_out = capsys.readouterr().out
-    assert "MISSING_PINPOINT [!]" in hyp_out
+    assert "UNGROUNDED [!]" in hyp_out
+
+    unpinned_lex = tmp_path / "unpinned.lex"
+    unpinned_lex.write_text(
+        'domain ToyUnpinned { outcomes: [yes, no] default_outcome: no }\n'
+        'fact x: bool ~ bernoulli(0.5)\n'
+        'rule r1 { when: x yields: yes cite: ["Puckett v. United States, 556 U.S. 129 (2009)"] }\n',
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+    rc = main(["audit", str(unpinned_lex)])
+    assert rc == 1
+    assert "MISSING_PINPOINT [!]" in capsys.readouterr().out
 
     # 5c. Report HTML sandbox iterates activeMoves in exact scenario order (not declaration order)
     assert "let activeMoves = [...PROGRAM.initial_moves];" in html_text
@@ -348,6 +360,60 @@ def test_cli_submit_opinion_and_recalibrate(tmp_path: Path, capsys):
     assert "Static verification: OK" in out
     assert recal_lex.exists()
     assert main(["check", str(recal_lex)]) == 0
+
+
+def test_cli_eval_calibration_emit_questions_and_challenge(tmp_path: Path, capsys):
+    # 1. emit-questions directly from a .lex file
+    civpro = Path(__file__).resolve().parent.parent / "domains" / "civpro_12b6.lex"
+    capsys.readouterr()
+    assert main(["emit-questions", str(civpro)]) == 0
+    qs = json.loads(capsys.readouterr().out)
+    assert "outcome" in qs and qs["outcome"]["type"] == "choice"
+    assert "move_file_motion_to_dismiss" in qs and qs["move_file_motion_to_dismiss"]["type"] == "noul"
+    assert "sublemma_plausible_entitlement" in qs and qs["sublemma_plausible_entitlement"]["type"] == "noul"
+
+    # 2. eval-calibration on seeded 11th Cir records
+    cal_dir = Path(__file__).resolve().parent.parent / "calibrations"
+    capsys.readouterr()
+    assert main(["eval-calibration", "--pack", "appellate", "--calibrations-dir", str(cal_dir), "--json"]) == 0
+    ev = json.loads(capsys.readouterr().out)
+    assert ev["n_cases"] >= 10
+    assert "brier_score" in ev and "baseline_brier_score" in ev and "ece" in ev
+
+    # 3. challenge + audit surfacing CONTESTED
+    ch_dir = tmp_path / "challenges"
+    capsys.readouterr()
+    assert main([
+        "challenge", str(civpro),
+        "--target", "rule_9b_deficiency",
+        "--kind", "contrary_authority",
+        "--cite", "Vess v. Ciba-Geigy Corp. USA, 317 F.3d 1097, 1103-05 (9th Cir. 2003)",
+        "--summary", "9th Cir extends Rule 9(b) to grounded-in-fraud non-fraud claims.",
+        "--challenges-dir", str(ch_dir),
+    ]) == 0
+    assert "Recorded challenge ch-" in capsys.readouterr().out
+
+    capsys.readouterr()
+    assert main(["audit", str(civpro), "--challenges-dir", str(ch_dir)]) == 0
+    audit_out = capsys.readouterr().out
+    assert "CONTESTED (1 open)" in audit_out
+
+    # 4. compare-readings CLI (JSON & text)
+    capsys.readouterr()
+    assert main([
+        "compare-readings", str(civpro),
+        "--reading-a", "requires_particularity=false",
+        "--reading-a", "plausible_entitlement=true",
+        "--reading-a", "particular_circumstances=false",
+        "--reading-b", "requires_particularity=true",
+        "--reading-b", "plausible_entitlement=true",
+        "--reading-b", "particular_circumstances=false",
+        "-m", "file_motion_to_dismiss",
+        "--epistemic", "10", "--aleatoric", "40", "--json",
+    ]) == 0
+    cmp_out = json.loads(capsys.readouterr().out)
+    assert cmp_out["decisive_premise"] == "requires_particularity"
+    assert len(cmp_out["outcome_diffs"]) >= 1
 
 
 def test_cli_ingest_opinions_only_and_contracts_pack(tmp_path: Path, capsys):

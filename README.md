@@ -103,6 +103,27 @@ python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_ci
   -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"
 ```
 
+## Held-Out Calibration Eval, Native Question Generation, Competing Readings & Challenges
+
+```bash
+# Held-out k-fold Brier score / BSS / ECE calibration evaluation
+python3 -m lexprob.cli eval-calibration --pack appellate
+
+# Auto-generate official gemini-decision-1 JSON schema from any .lex file
+python3 -m lexprob.cli emit-questions domains/civpro_12b6.lex
+
+# Compare two competing legal readings with CRN premise attribution
+python3 -m lexprob.cli compare-readings domains/civpro_12b6.lex \
+  --reading-a requires_particularity=false --reading-b requires_particularity=true \
+  -m file_motion_to_dismiss
+
+# Record an adversarial doctrinal or empirical challenge (surfaced in lexprob audit & site)
+python3 -m lexprob.cli challenge domains/civpro_12b6.lex \
+  --target rule_9b_deficiency --kind contrary_authority \
+  --cite "Vess v. Ciba-Geigy Corp. USA, 317 F.3d 1097, 1103-05 (9th Cir. 2003)" \
+  --summary "9th Cir applies Rule 9(b) to claims grounded in fraud."
+```
+
 ## Running Tests
 
 ```bash

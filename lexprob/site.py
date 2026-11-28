@@ -9,6 +9,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from lexprob.ast_nodes import BinaryExpr, Expr, IdentExpr, Program, UnaryExpr
+from lexprob.challenges import Challenge, load_challenges
+from lexprob.citations import (
+    GROUNDED,
+    UNGROUNDED,
+    UNPINNED,
+    assess_declaration,
+    is_valid_primary_citation,
+)
 from lexprob.domains import list_domain_packs
 from lexprob.engine import EvaluationResult, _topological_rules, evaluate_scenario
 from lexprob.ingest import ingest_corpus
@@ -77,44 +85,26 @@ def _slugify(name: str) -> str:
     return slug or "domain"
 
 
-_PLACEHOLDER_CITE_RE = re.compile(
-    r"^\s*(?:hypothetical|todo|tbd|placeholder|example|none|n/a)\b", re.IGNORECASE
-)
-_STATUTE_OR_RULE_CITE_RE = re.compile(
-    r"(?:§|\b(?:Rule|R\.|U\.S\.C\.|Stat\.|Const\.|U\.C\.C\.|Act|Ch\.|Restatement|C\.F\.R\.))\s*[0-9A-Za-z(]",
-    re.IGNORECASE,
-)
-_CASE_PINPOINT_RE = re.compile(
-    r"\b\d{1,4}\s+[A-Z][A-Za-z0-9.\s]{1,20}?\s+\d{1,5}(?:,\s*\d{1,5}(?:[-–]\d{1,5})?|\s+at\s+\d{1,5})"
-)
-
-
-def is_valid_primary_citation(cite: str) -> bool:
-    """Return True if `cite` is a valid Bluebook pinpoint primary authority (not a bare placeholder)."""
-    s = (cite or "").strip()
-    if not s or _PLACEHOLDER_CITE_RE.search(s):
-        return False
-    if _STATUTE_OR_RULE_CITE_RE.search(s) and re.search(r"\d", s):
-        return True
-    if _CASE_PINPOINT_RE.search(s):
-        return True
-    return False
-
-
 def _audit_citations_status(cites: List[str], ungrounded_flag: bool) -> Tuple[bool, bool, str]:
-    """Return (grounded, has_pinpoint, status_label) for a declaration's citations."""
-    if ungrounded_flag or not cites:
-        return False, False, "UNGROUNDED"
-    if any(_PLACEHOLDER_CITE_RE.search(c or "") for c in cites):
-        return True, False, "MISSING_PINPOINT"
-    if any(is_valid_primary_citation(c) for c in cites):
+    """Return (grounded, has_pinpoint, status_label) via canonical `lexprob.citations`."""
+    status, _ = assess_declaration(cites, ungrounded_flag=ungrounded_flag)
+    if status == GROUNDED:
         return True, True, "GROUNDED"
-    return True, False, "MISSING_PINPOINT"
+    if status == UNPINNED:
+        return True, False, "MISSING_PINPOINT"
+    return False, False, "UNGROUNDED"
 
 
-def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
+def collect_audit_entries(
+    program: Program,
+    open_challenges: Optional[List[Challenge]] = None,
+) -> List[Dict[str, Any]]:
     """Build structured doctrinal & calibration audit rows for moves, sublemmas, and rules."""
     dom_jur = getattr(program.domain, "jurisdiction", "") if program.domain else ""
+    ch_counts: Dict[str, int] = {}
+    for ch in open_challenges or []:
+        if ch.status == "open":
+            ch_counts[ch.target_symbol] = ch_counts.get(ch.target_symbol, 0) + 1
     rows: List[Dict[str, Any]] = []
     for m in program.moves:
         cites = list(getattr(m, "cites", []) or [])
@@ -132,6 +122,7 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "grounded": grounded and has_pinpoint,
                 "has_pinpoint": has_pinpoint,
                 "status": status,
+                "open_challenges": ch_counts.get(m.name, 0),
                 "cites": cites,
                 "description": m.description,
             }
@@ -159,6 +150,7 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "grounded": grounded and has_pinpoint,
                 "has_pinpoint": has_pinpoint,
                 "status": status,
+                "open_challenges": ch_counts.get(sl.name, 0),
                 "cites": cites,
                 "description": sl.description,
             }
@@ -186,6 +178,7 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "grounded": grounded and has_pinpoint,
                 "has_pinpoint": has_pinpoint,
                 "status": status,
+                "open_challenges": ch_counts.get(r.name, 0),
                 "cites": cites,
                 "description": r.description,
             }
@@ -507,6 +500,9 @@ def _render_domain_page(
             if st == "GROUNDED"
             else f'<span class="pill pill-warn">{html.escape(st)}</span>'
         )
+        n_ch = int(e.get("open_challenges", 0) or 0)
+        if n_ch > 0:
+            status += f' <span class="pill pill-bounty">CONTESTED ({n_ch} open)</span>'
         cites = "<br>".join(html.escape(c) for c in e["cites"]) if e["cites"] else "<em>(missing)</em>"
         audit_rows_html.append(
             f"<tr id='audit-{html.escape(e['name'])}'>"
@@ -978,8 +974,24 @@ def _render_law_map_section(
     grid: Dict[str, Dict[str, Dict[str, Any]]] = {}
     slug_by_domain: Dict[str, str] = {}
 
+    _SUBJECT_TO_MAP_DOMAIN = {
+        "crimpro": "criminal_procedure",
+        "civpro": "civil_procedure",
+        "civpro-12b6": "civil_procedure",
+        "admin": "administrative",
+        "corporate": "corporate",
+        "evidence": "evidence",
+        "appellate": "appellate",
+        "contracts": "contracts",
+        "torts": "torts",
+        "constitutional": "constitutional",
+        "property": "property",
+        "ip": "ip",
+    }
+
     for d in domain_summaries:
-        key = str(d.get("pack_name") or _slugify(d["name"])).lower()
+        raw_key = str(d.get("map_domain") or d.get("pack_name") or _slugify(d["name"])).lower()
+        key = _SUBJECT_TO_MAP_DOMAIN.get(raw_key, raw_key)
         slug_by_domain[key] = d["filename"]
         col = _tier_to_map_col(classify_jurisdiction_tier(d.get("jurisdiction", "")))
         if col:
@@ -1406,34 +1418,57 @@ def build_site(
     resolved_tasks_path = tasks_path if tasks_path is not None else (repo_root / "TASKS.json")
     tasks = _load_open_tasks(resolved_tasks_path)
 
-    program_entries: List[Tuple[str, Program]] = []
+    program_entries: List[Tuple[str, str, Program]] = []
     if lex_files:
         for path in lex_files:
             prog = load_lex_file(path)
             assert prog.domain is not None
-            program_entries.append((_slugify(prog.domain.name), prog))
+            slug = _slugify(prog.domain.name)
+            program_entries.append((slug, slug, prog))
     else:
+        seen_domain_names: Set[str] = set()
         default_appellate_corpus = repo_root / "examples" / "appellate_corpus"
         for pack in list_domain_packs():
             if pack.name == "appellate" and default_appellate_corpus.exists():
                 _, lex_src = ingest_corpus(default_appellate_corpus, backend="offline", pack="appellate")
             else:
                 lex_src = pack.compile_lex([])
-            program_entries.append((_slugify(pack.name), parse_lex(lex_src)))
+            prog = parse_lex(lex_src)
+            if prog.domain:
+                seen_domain_names.add(prog.domain.name)
+            slug = _slugify(pack.name)
+            program_entries.append((slug, slug, prog))
 
         domain_dir = repo_root / "domains"
-        for path in sorted(domain_dir.glob("*/*/*.lex")):
-            slug = _slugify(str(path.relative_to(domain_dir).with_suffix("")))
-            program_entries.append((slug, load_lex_file(path)))
+        if domain_dir.exists():
+            for path in sorted(domain_dir.rglob("*.lex")):
+                prog = load_lex_file(path)
+                if prog.domain and prog.domain.name in seen_domain_names:
+                    continue
+                if prog.domain:
+                    seen_domain_names.add(prog.domain.name)
+                rel_parts = path.relative_to(domain_dir).with_suffix("").parts
+                slug = _slugify("-".join(rel_parts))
+                map_domain = rel_parts[0] if len(rel_parts) >= 2 else slug
+                program_entries.append((slug, map_domain, prog))
+
+    challenges_dir = repo_root / "challenges"
+    all_open_challenges = load_challenges(challenges_dir, status="open")
 
     domain_summaries: List[Dict[str, Any]] = []
     tier_counts: Dict[str, int] = {}
     written_files: List[Path] = []
 
-    for slug, prog in program_entries:
+    for slug, map_domain, prog in program_entries:
         assert prog.domain is not None
         vr = verify_program(prog)
-        entries = collect_audit_entries(prog)
+        dom_slug = _slugify(prog.domain.name)
+        matching_ch = [
+            c
+            for c in all_open_challenges
+            if slug in _slugify(c.target_file) or dom_slug in _slugify(c.target_file)
+        ]
+        entries = collect_audit_entries(prog, open_challenges=matching_ch)
         for e in entries:
             tier = classify_jurisdiction_tier(e["jurisdiction"])
             if tier != "unspecified":
@@ -1460,6 +1495,7 @@ def build_site(
         domain_summaries.append(
             {
                 "pack_name": slug,
+                "map_domain": map_domain,
                 "name": prog.domain.name,
                 "description": prog.domain.description,
                 "jurisdiction": getattr(prog.domain, "jurisdiction", ""),

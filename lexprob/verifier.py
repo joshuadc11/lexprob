@@ -14,6 +14,7 @@ Checks:
 
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -287,6 +288,42 @@ def _are_syntactically_contradictory(e1: Expr, e2: Expr) -> bool:
     return False
 
 
+def _is_valid_iso_date(value: str) -> bool:
+    if len(value) != 10 or value[4] != "-" or value[7] != "-":
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
+def _check_effective_dates(
+    kind: str, name: str, effective_from: str, effective_until: str, span: Span, diags: List[Diagnostic]
+) -> None:
+    from_ok = True
+    until_ok = True
+    if effective_from and not _is_valid_iso_date(effective_from):
+        from_ok = False
+        diags.append(
+            Diagnostic("error", "E064", f"{kind} '{name}' has invalid effective_from date '{effective_from}' (expected YYYY-MM-DD)", span)
+        )
+    if effective_until and not _is_valid_iso_date(effective_until):
+        until_ok = False
+        diags.append(
+            Diagnostic("error", "E064", f"{kind} '{name}' has invalid effective_until date '{effective_until}' (expected YYYY-MM-DD)", span)
+        )
+    if effective_from and effective_until and from_ok and until_ok and effective_from > effective_until:
+        diags.append(
+            Diagnostic(
+                "error",
+                "E064",
+                f"{kind} '{name}' effective_from '{effective_from}' is after effective_until '{effective_until}'",
+                span,
+            )
+        )
+
+
 def verify_program(program: Program) -> VerificationResult:
     diags: List[Diagnostic] = []
 
@@ -387,6 +424,8 @@ def verify_program(program: Program) -> VerificationResult:
         if sl.n_cases < 0:
             diags.append(Diagnostic("error", "E043", f"Sublemma '{sl.name}' n_cases must be >= 0", sl.span))
 
+        _check_effective_dates("Sublemma", sl.name, sl.effective_from, sl.effective_until, sl.span, diags)
+
         if sl.weigh is not None:
             for term in sl.weigh.terms:
                 tt = _infer_expr_type(term.expr, env, diags)
@@ -485,6 +524,8 @@ def verify_program(program: Program) -> VerificationResult:
 
         if r.n_cases < 0:
             diags.append(Diagnostic("error", "E043", f"Rule '{r.name}' n_cases must be >= 0", r.span))
+
+        _check_effective_dates("Rule", r.name, r.effective_from, r.effective_until, r.span, diags)
 
         if r.weigh is not None:
             for term in r.weigh.terms:
@@ -594,6 +635,10 @@ def verify_program(program: Program) -> VerificationResult:
         if sc.name in seen_scenarios:
             diags.append(Diagnostic("warning", "W003", f"Duplicate scenario name '{sc.name}'", sc.span))
         seen_scenarios.add(sc.name)
+        if sc.as_of and not _is_valid_iso_date(sc.as_of):
+            diags.append(
+                Diagnostic("error", "E064", f"Scenario '{sc.name}' has invalid as_of date '{sc.as_of}' (expected YYYY-MM-DD)", sc.span)
+            )
         for obs in sc.observations:
             if obs.name not in env:
                 diags.append(Diagnostic("error", "E050", f"Scenario '{sc.name}' observes undeclared '{obs.name}'", obs.span))

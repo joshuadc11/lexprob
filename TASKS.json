@@ -111,7 +111,7 @@
       "title": "Fourth Amendment Search, Warrant Exceptions & Exclusionary Rule (Good-Faith / Attenuation)",
       "jurisdiction": "us.const",
       "task_type": "skeleton",
-      "status": "open",
+      "status": "verified",
       "target_n_cases": 100,
       "primary_authorities": [
         "U.S. Const. amend. IV",
@@ -120,7 +120,7 @@
         "United States v. Leon, 468 U.S. 897, 922-23 (1984)",
         "Utah v. Strieff, 579 U.S. 232, 237-39 (2016)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/fourth_amendment.lex && python3 -m lexprob.cli audit domains/fourth_amendment.lex",
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/fourth_amendment_warrants.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/fourth_amendment_warrants.lex",
       "claimed_by": null,
       "pr": null
     },
@@ -213,7 +213,7 @@
       "title": "Delaware Fiduciary Duty Review: Business Judgment Rule, Entire Fairness & MFW Cleansing",
       "jurisdiction": "us.de.supreme",
       "task_type": "skeleton",
-      "status": "open",
+      "status": "verified",
       "target_n_cases": 80,
       "primary_authorities": [
         "Del. Code Ann. tit. 8, § 102(b)(7)",
@@ -221,7 +221,7 @@
         "Kahn v. M & F Worldwide Corp., 88 A.3d 635, 644 (Del. 2014)",
         "In re Match Group, Inc. Derivative Litigation, 315 A.3d 446, 462-64 (Del. 2024)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/corporate_de.lex && python3 -m lexprob.cli audit domains/corporate_de.lex",
+      "verify_cmd": "python3 -m lexprob.cli check domains/corporate/us_de_supreme/fiduciary_duties.lex && python3 -m lexprob.cli audit domains/corporate/us_de_supreme/fiduciary_duties.lex",
       "claimed_by": null,
       "pr": null
     },
@@ -231,7 +231,7 @@
       "title": "APA Arbitrary-and-Capricious Review, Loper Bright De Novo Interpretation & Major Questions",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
-      "status": "open",
+      "status": "verified",
       "target_n_cases": 90,
       "primary_authorities": [
         "5 U.S.C. § 706(2)(A)",
@@ -239,7 +239,7 @@
         "West Virginia v. EPA, 597 U.S. 697, 721-24 (2022)",
         "Loper Bright Enterprises v. Raimondo, 603 U.S. 369, 391-96 (2024)"
       ],
-      "verify_cmd": "python3 -m lexprob.cli check domains/admin_apa.lex && python3 -m lexprob.cli audit domains/admin_apa.lex",
+      "verify_cmd": "python3 -m lexprob.cli check domains/admin/us_supreme/apa_review.lex && python3 -m lexprob.cli audit domains/admin/us_supreme/apa_review.lex",
       "claimed_by": null,
       "pr": null
     },
@@ -308,6 +308,24 @@
         "Park West Management Corp. v. Mitchell, 47 N.Y.2d 316, 327-29 (1979)"
       ],
       "verify_cmd": "python3 -m lexprob.cli check domains/property_ny_trial.lex && python3 -m lexprob.cli audit domains/property_ny_trial.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "evidence-hearsay-us-supreme-skeleton",
+      "domain": "evidence",
+      "title": "Federal Hearsay (Fed. R. Evid. 801-804) & Sixth Amendment Confrontation Clause (Crawford)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "U.S. Const. amend. VI",
+        "Fed. R. Evid. 801-804",
+        "Crawford v. Washington, 541 U.S. 36, 53-54, 68 (2004)",
+        "Davis v. Washington, 547 U.S. 813, 822 (2006)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/hearsay.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/hearsay.lex",
       "claimed_by": null,
       "pr": null
     }

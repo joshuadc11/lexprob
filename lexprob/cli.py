@@ -8,12 +8,15 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lexprob.calibration_eval import evaluate_calibration, format_calibration_report
 from lexprob.calibration_store import (
     compute_text_sha256,
     fetch_opinion_from_url,
     load_calibrations,
     save_calibration_records,
 )
+from lexprob.challenges import VALID_CHALLENGE_KINDS, load_challenges, record_challenge
+from lexprob.citations import is_valid_primary_citation
 from lexprob.diff import diff_programs, format_diff_text
 from lexprob.domains import get_domain_pack, list_domain_packs
 from lexprob.engine import EvaluationResult, evaluate_scenario
@@ -25,9 +28,10 @@ from lexprob.ingest import (
     is_judicial_opinion,
     load_document_text,
 )
+from lexprob.native_lex_extractor import generate_decision_questions_from_lex
 from lexprob.parser import ParseError, load_lex_file, parse_lex
 from lexprob.report import render_html_report
-from lexprob.site import build_site, collect_audit_entries, is_valid_primary_citation
+from lexprob.site import build_site, collect_audit_entries
 from lexprob.verifier import verify_program
 
 _is_valid_primary_citation = is_valid_primary_citation
@@ -170,8 +174,15 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print(f"PARSE ERROR: {exc}", file=sys.stderr)
         return 1
     vr = verify_program(prog)
-    rows = collect_audit_entries(prog)
     domain_name = prog.domain.name if prog.domain else "(unknown)"
+    ch_dir = Path(getattr(args, "challenges_dir", "challenges"))
+    open_challenges = [
+        c
+        for c in load_challenges(ch_dir, status="open")
+        if Path(c.target_file).name == Path(args.file).name
+        or domain_name.lower() in c.target_file.lower()
+    ]
+    rows = collect_audit_entries(prog, open_challenges=open_challenges)
     failed_items = [f"{r['kind']}:{r['name']} ({r['status']})" for r in rows if not r["grounded"]]
     ungrounded_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "UNGROUNDED"]
     missing_pinpoint_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "MISSING_PINPOINT"]
@@ -187,6 +198,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     "audit_ok": audit_ok,
                     "ungrounded_count": len(ungrounded_names),
                     "missing_pinpoint_count": len(missing_pinpoint_names),
+                    "open_challenges_count": len(open_challenges),
                     "ungrounded_items": ungrounded_names,
                     "missing_pinpoint_items": missing_pinpoint_names,
                     "entries": rows,
@@ -209,6 +221,8 @@ def cmd_audit(args: argparse.Namespace) -> int:
             else:
                 nc = "—"
             status = "GROUNDED" if r["status"] == "GROUNDED" else f"**{r['status']}**"
+            if r.get("open_challenges", 0) > 0:
+                status += f" · CONTESTED ({r['open_challenges']} open)"
             cite_str = "; ".join(r["cites"]) if r["cites"] else "*(none)*"
             print(f"| `{r['kind']}` | `{r['name']}` | {jur} | {r['layer']} | {nc} | {status} | {cite_str} |")
         return 0 if audit_ok else 1
@@ -217,13 +231,13 @@ def cmd_audit(args: argparse.Namespace) -> int:
     print(
         f"File: {args.file}  |  Static Verification: {'OK' if vr.ok else 'FAILED'}  |  "
         f"Declarations: {len(rows)}  |  Ungrounded: {len(ungrounded_names)}  |  "
-        f"Missing Pinpoint: {len(missing_pinpoint_names)}\n"
+        f"Missing Pinpoint: {len(missing_pinpoint_names)}  |  Open Challenges: {len(open_challenges)}\n"
     )
     print(
         f"{'Kind':<9} {'Name':<30} {'Jurisdiction':<18} {'Type / Layer':<34} "
-        f"{'n_cases':<10} {'Status':<18} Pinpoint Citations"
+        f"{'n_cases':<10} {'Status':<24} Pinpoint Citations"
     )
-    print("-" * 146)
+    print("-" * 152)
     for r in rows:
         jur = r["jurisdiction"] or "-"
         if r["n_cases"] == 0:
@@ -233,12 +247,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
         else:
             nc = "-"
         status = "GROUNDED" if r["status"] == "GROUNDED" else f"{r['status']} [!]"
+        if r.get("open_challenges", 0) > 0:
+            status = f"CONTESTED ({r['open_challenges']} open)"
         cite_str = "; ".join(r["cites"][:3]) if r["cites"] else "(missing citation)"
         if len(r["cites"]) > 3:
             cite_str += f" (+{len(r['cites']) - 3} more)"
         print(
             f"{r['kind']:<9} {r['name']:<30} {jur:<18} {r['layer']:<34} "
-            f"{nc:<10} {status:<18} {cite_str}"
+            f"{nc:<10} {status:<24} {cite_str}"
         )
 
     if failed_items:
@@ -370,6 +386,81 @@ def cmd_recalibrate(args: argparse.Namespace) -> int:
     return 0 if vr.ok else 1
 
 
+def cmd_eval_calibration(args: argparse.Namespace) -> int:
+    cal_dir = Path(args.calibrations_dir)
+    records = load_calibrations(cal_dir, args.pack, jurisdiction=args.jurisdiction)
+    if not records:
+        print(
+            f"No calibration records found for pack={args.pack!r} "
+            f"(jurisdiction={args.jurisdiction!r}) in {cal_dir}",
+            file=sys.stderr,
+        )
+        return 1
+    rep = evaluate_calibration(records, args.pack, folds=args.folds)
+    if args.json:
+        print(json.dumps(rep.to_dict(), indent=2))
+    else:
+        print(format_calibration_report(rep))
+    return 0
+
+
+def cmd_emit_questions(args: argparse.Namespace) -> int:
+    prog = load_lex_file(Path(args.file))
+    qs = generate_decision_questions_from_lex(prog)
+    print(json.dumps(qs, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_challenge(args: argparse.Namespace) -> int:
+    file_path = Path(args.file)
+    prog = load_lex_file(file_path)
+    domain_slug = prog.domain.name if prog.domain else file_path.stem
+    ch = record_challenge(
+        Path(args.challenges_dir),
+        domain_slug,
+        target_file=str(file_path),
+        target_symbol=args.target,
+        kind=args.kind,
+        cite=args.cite,
+        summary=args.summary,
+        challenger=args.challenger,
+    )
+    print(
+        f"Recorded challenge {ch.challenge_id} against {ch.target_symbol} "
+        f"[{ch.kind}] in {args.challenges_dir}/{domain_slug.lower()}.jsonl"
+    )
+    return 0
+
+
+def cmd_compare_readings(args: argparse.Namespace) -> int:
+    from lexprob.readings import compare_readings, format_reading_comparison
+
+    prog = load_lex_file(Path(args.file))
+    reading_a = json.loads(args.a_json) if args.a_json else {}
+    reading_b = json.loads(args.b_json) if args.b_json else {}
+    reading_a.update(_parse_override_kv(args.reading_a or []))
+    reading_b.update(_parse_override_kv(args.reading_b or []))
+    moves: Optional[List[str]] = args.moves.split(",") if args.moves else None
+    comp = compare_readings(
+        prog,
+        reading_a,
+        reading_b,
+        name_a=args.name_a,
+        name_b=args.name_b,
+        moves=moves,
+        as_of=args.as_of,
+        target_outcome=args.target,
+        n_epistemic=args.epistemic,
+        n_aleatoric=args.aleatoric,
+        seed=args.seed,
+    )
+    if args.json:
+        print(json.dumps(comp.to_dict(), indent=2))
+    else:
+        print(format_reading_comparison(comp))
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     prog = load_lex_file(Path(args.file))
     scenario = None
@@ -474,6 +565,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("file", help="Path to .lex program")
     p_audit.add_argument("--json", action="store_true", help="Emit JSON audit report")
     p_audit.add_argument("--markdown", action="store_true", help="Emit GitHub-flavored Markdown audit table")
+    p_audit.add_argument("--challenges-dir", default="challenges", help="Directory containing challenge JSONL files")
     p_audit.set_defaults(func=cmd_audit)
 
     p_run = sub.add_parser("run", help="Evaluate a scenario and output outcome probabilities")
@@ -568,6 +660,57 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--domain", default=None, help="Optional domain name override")
     p_rec.add_argument("-o", "--output", required=True, help="Output recalibrated .lex file path")
     p_rec.set_defaults(func=cmd_recalibrate)
+
+    p_eval = sub.add_parser(
+        "eval-calibration",
+        help="Evaluate held-out Brier score, BSS, and ECE via cross-validation",
+    )
+    p_eval.add_argument("--pack", "--domain-pack", dest="pack", default="appellate", help="Registered domain pack")
+    p_eval.add_argument("--jurisdiction", default=None, help="Optional jurisdiction filter")
+    p_eval.add_argument("--calibrations-dir", default="calibrations", help="Root calibrations directory")
+    p_eval.add_argument("--folds", type=int, default=5, help="Cross-validation folds")
+    p_eval.add_argument("--json", action="store_true", help="Emit JSON calibration report")
+    p_eval.set_defaults(func=cmd_eval_calibration)
+
+    p_emit = sub.add_parser(
+        "emit-questions",
+        help="Auto-generate official gemini-decision-1 JSON question schema directly from a .lex file",
+    )
+    p_emit.add_argument("file", help="Path to .lex program")
+    p_emit.set_defaults(func=cmd_emit_questions)
+
+    p_ch = sub.add_parser(
+        "challenge",
+        help="Record an adversarial doctrinal or empirical challenge against a .lex declaration",
+    )
+    p_ch.add_argument("file", help="Target .lex file")
+    p_ch.add_argument("--target", required=True, help="Target rule, sublemma, or move name")
+    p_ch.add_argument("--kind", required=True, choices=sorted(VALID_CHALLENGE_KINDS))
+    p_ch.add_argument("--cite", required=True, help="Supporting primary authority citation")
+    p_ch.add_argument("--summary", required=True, help="Concise explanation of the challenge")
+    p_ch.add_argument("--challenger", default="anonymous", help="Challenger name or handle")
+    p_ch.add_argument("--challenges-dir", default="challenges", help="Directory for challenge JSONL logs")
+    p_ch.set_defaults(func=cmd_challenge)
+
+    p_cmp = sub.add_parser(
+        "compare-readings",
+        help="Compare two competing legal readings on the same .lex module with CRN premise attribution",
+    )
+    p_cmp.add_argument("file", help="Path to .lex program")
+    p_cmp.add_argument("--a-json", help="JSON dict of Reading A observations")
+    p_cmp.add_argument("--b-json", help="JSON dict of Reading B observations")
+    p_cmp.add_argument("--reading-a", action="append", help="Reading A key=value override (repeatable)")
+    p_cmp.add_argument("--reading-b", action="append", help="Reading B key=value override (repeatable)")
+    p_cmp.add_argument("--name-a", default="Reading A", help="Display label for Reading A")
+    p_cmp.add_argument("--name-b", default="Reading B", help="Display label for Reading B")
+    p_cmp.add_argument("-m", "--moves", help="Comma-separated move sequence")
+    p_cmp.add_argument("--as-of", default=None, help="Temporal evaluation date (YYYY-MM-DD)")
+    p_cmp.add_argument("-t", "--target", help="Target outcome for premise attribution")
+    p_cmp.add_argument("--epistemic", type=int, default=30)
+    p_cmp.add_argument("--aleatoric", type=int, default=150)
+    p_cmp.add_argument("--seed", type=int, default=42)
+    p_cmp.add_argument("--json", action="store_true", help="Emit JSON comparison")
+    p_cmp.set_defaults(func=cmd_compare_readings)
 
     return p
 

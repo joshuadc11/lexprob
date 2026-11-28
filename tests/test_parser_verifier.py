@@ -645,3 +645,65 @@ def test_unranked_rule_collision_w004():
     vr_clean = verify_program(parse_lex(clean_src))
     assert vr_clean.ok
     assert not any(d.code == "W004" for d in vr_clean.warnings)
+
+
+def test_temporal_effective_dates_parsing_and_e064():
+    valid_src = """
+    domain FloridaHB837 {
+      jurisdiction: "us.fl.stat"
+      outcomes: [barred, reduced]
+      default_outcome: reduced
+    }
+    fact fault_over_50: bool ~ bernoulli(0.5)
+    sublemma post_hb837_gate {
+      prob: 1.0
+      effective_from: "2023-03-24"
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+    rule modified_comparative_bar {
+      when: fault_over_50 and post_hb837_gate
+      effective_from: "2023-03-24"
+      yields: barred
+      cite: ["Fla. Stat. § 768.81(6)"]
+    }
+    rule pure_comparative_legacy {
+      when: fault_over_50
+      effective_until: "2023-03-23"
+      yields: reduced
+      cite: ["Hoffman v. Jones, 280 So. 2d 431, 438 (Fla. 1973)"]
+    }
+    scenario "PreHB837" {
+      as_of: "2023-03-01"
+      observe: { fault_over_50 = true }
+    }
+    """
+    prog = parse_lex(valid_src)
+    assert prog.sublemmas[0].effective_from == "2023-03-24"
+    assert prog.rules[0].effective_from == "2023-03-24"
+    assert prog.rules[1].effective_until == "2023-03-23"
+    assert prog.scenarios[0].as_of == "2023-03-01"
+    vr = verify_program(prog)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+
+    bad_src = """
+    domain BadDates { outcomes: [a, b] default_outcome: b }
+    sublemma sl_bad {
+      prob: 0.5
+      effective_from: "2024-05-01"
+      effective_until: "2023-01-01"
+      cite: ["C1"]
+    }
+    rule r_bad {
+      when: sl_bad
+      effective_from: "2023-13-45"
+      yields: a
+      cite: ["C2"]
+    }
+    scenario "BadAsOf" {
+      as_of: "2023-1-1"
+    }
+    """
+    vr_bad = verify_program(parse_lex(bad_src))
+    assert not vr_bad.ok
+    e064 = [d for d in vr_bad.errors if d.code == "E064"]
+    assert len(e064) == 3
