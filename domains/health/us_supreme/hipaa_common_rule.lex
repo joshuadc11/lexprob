@@ -1,4 +1,4 @@
-// Health Law Unit 1: HIPAA Privacy Rule & Federal Common Rule (45 C.F.R. Parts 46, 160, 164).
+// Federal Health Information Privacy: HIPAA Privacy Rule & Common Rule (45 C.F.R. Parts 46, 160, 164).
 domain HIPAACommonRule {
   jurisdiction: "us.supreme"
   law_type: "federal"

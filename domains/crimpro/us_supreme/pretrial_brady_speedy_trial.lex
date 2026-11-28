@@ -1,4 +1,4 @@
-// Formalization of Criminal Procedure: Adversary System — Drawer 2: Pretrial Detention, Charging Discretion, Speedy Trial & Brady Discovery.
+// Formalization of Federal Pretrial Criminal Procedure: Bail Reform Act, Charging Discretion, Speedy Trial, and Brady Discovery.
 // Doctrinally authored skeleton (18 U.S.C. §§ 3142, 3161, Salerno/Stack, Armstrong, Blackledge/Goodwin, Lovasco, Barker, Brady/Strickler, Youngblood, Ruiz);
 // evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 

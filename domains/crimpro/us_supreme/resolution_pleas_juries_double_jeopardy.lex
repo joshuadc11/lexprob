@@ -1,4 +1,4 @@
-// Formalization of Criminal Procedure: Adversary System — Drawer 3: Guilty Pleas, Jury Rights & Selection, and Double Jeopardy.
+// Formalization of Criminal Adjudication: Guilty Pleas, Jury Rights & Selection, and Double Jeopardy.
 // Doctrinally authored skeleton (U.S. Const. amends. V & VI, Fed. R. Crim. P. 11(b), Boykin, Santobello, Frye/Lafler, Class, Baldwin, Ramos, Batson, Pena-Rodriguez, Crist, Blockburger, Ashe, Perez, Gamble);
 // evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 
@@ -149,7 +149,7 @@ rule gamble_dual_sovereignty_permits overrides perez_manifest_necessity_permits,
   when: double_jeopardy_motion_filed and (not same_sovereign)
   yields: judgment_or_prosecution_permitted
   n_cases: 0
-  cite: ["U.S. Const. amend. V", "Gamble v. United States, 587 U.S. 678, 681 (2019)"]
+  cite: ["U.S. Const. amend. V", "Gamble v. United States, 587 U.S. 678, 682 (2019)"]
 }
 
 rule perez_manifest_necessity_permits overrides class_facial_challenge_survives_plea, santobello_or_boykin_or_lafler_plea_remedy, ramos_or_pena_rodriguez_or_batson_invalidates, resolution_permitted {

@@ -1,5 +1,5 @@
-// Formalization of Federal Evidence Week 1: The Sorter, Relevance, Foundation, Authentication,
-// Best Evidence (FRE 104, 401-403, 105, 601-603, 901-902, 1002-1004) & Old Chief v. United States.
+// Formalization of Federal Evidence Threshold Gates: Preliminary Facts, Relevance, Foundation,
+// Authentication, Best Evidence (FRE 104, 105, 401-403, 601-603, 901-902, 1002-1004) & Old Chief.
 // Evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 
 domain EvidenceSorterRelevanceBestEvidence {

@@ -1,5 +1,4 @@
-// Formalization of Federal Evidence Week 2: Propensity Ban, MIMIC 404(b)(2), Mercy Rule 404(a)(2),
-// Methods of Proving Character (FRE 405 / Michelson), and Habit / Routine Practice (FRE 406).
+// Formalization of Federal Character, Propensity, and Habit Doctrine (FRE 404-406, Huddleston, Michelson).
 // Evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 
 domain EvidencePropensityCharacterHabit {

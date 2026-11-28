@@ -1,4 +1,4 @@
-// Formalization of Criminal Procedure: Adversary System — Drawer 1: Right to Counsel, Self-Representation & Ineffective Assistance of Counsel.
+// Formalization of Sixth & Fourteenth Amendment Right to Counsel, Self-Representation, and Ineffective Assistance of Counsel.
 // Doctrinally authored skeleton (U.S. Const. amend. VI & XIV, Gideon, Argersinger/Scott, Rothgery, Wade, Ross, Ake, Faretta/Edwards, Strickland, Cronic, McCoy, Cuyler);
 // evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 

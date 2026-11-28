@@ -91,14 +91,30 @@ def test_hospital_liability_and_hcqia_invariants():
             Observation(name="actor_is_hospital_employee", value=False),
             Observation(name="independent_contractor_under_hospital_control", value=True),
             Observation(name="hospital_held_out_apparent_agent", value=False),
-            Observation(name="joint_enterprise_community_of_interest", value=False),
+            Observation(name="non_delegable_statutory_or_contract_duty", value=False),
             Observation(name="standard_of_care_breached", value=True),
         ],
         moves=[],
     )
     assert _outcome_prob(prog, borrowed, "hospital_liable_vicarious") == 1.0
 
-    # 3. NPDB mandatory reporting gate (>30 days adverse privileges without report -> npdb_report_required)
+    # 3. Florida apparent agency (Roessler v. Novak) establishes vicarious liability
+    apparent = ScenarioDecl(
+        name="Apparent Agency",
+        observations=[
+            Observation(name="is_peer_review_challenge", value=False),
+            Observation(name="is_npdb_reporting_inquiry", value=False),
+            Observation(name="actor_is_hospital_employee", value=False),
+            Observation(name="independent_contractor_under_hospital_control", value=False),
+            Observation(name="hospital_held_out_apparent_agent", value=True),
+            Observation(name="non_delegable_statutory_or_contract_duty", value=False),
+            Observation(name="standard_of_care_breached", value=True),
+        ],
+        moves=[],
+    )
+    assert _outcome_prob(prog, apparent, "hospital_liable_vicarious") == 1.0
+
+    # 4. NPDB mandatory reporting gate (>30 days adverse privileges without report -> npdb_report_required)
     npdb = ScenarioDecl(
         name="NPDB Unreported",
         observations=[

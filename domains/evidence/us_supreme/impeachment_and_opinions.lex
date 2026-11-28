@@ -1,6 +1,5 @@
-// Formalization of Federal Evidence Week 3 (Credibility / Impeachment: FRE 607, 608, 609, 613,
-// 801(d)(1)(B) / Abel / Tome) & Week 5 (Lay & Expert Opinions: FRE 701-703, 2023 FRE 702 Amendment,
-// Daubert, and Smith v. Arizona Sixth Amendment Confrontation override).
+// Formalization of Federal Witness Impeachment (FRE 607, 608, 609, 613, 801(d)(1)(B) / Abel / Tome)
+// and Lay & Expert Opinion Testimony (FRE 701-703, 2023 FRE 702 Amendment, Daubert, Smith v. Arizona).
 // Evaluative leaf sublemmas carry honest n_cases: 0 (prior_only) until empirically calibrated.
 
 domain EvidenceImpeachmentAndOpinions {

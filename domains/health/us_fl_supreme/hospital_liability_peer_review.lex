@@ -1,8 +1,8 @@
-// Health Law Unit 2: Hospital Liability, Peer Review, HCQIA Immunity, NPDB & Standard of Care.
+// Florida Hospital Liability, Peer Review, Federal HCQIA Immunity & NPDB Reporting.
 domain HospitalLiabilityPeerReview {
   jurisdiction: "us.fl.supreme"
   law_type: "state"
-  description: "Hospital vicarious and corporate negligence liability, medical standard of care, federal HCQIA 4-prong conjunctive peer-review immunity, Florida peer-review malice carveout, and NPDB mandatory reporting."
+  description: "Florida hospital vicarious liability (respondeat superior, borrowed servant, apparent agency, non-delegable duty), direct corporate negligence, Florida statutory standard of care, peer-review malice carveout, federal HCQIA 4-prong conjunctive immunity, and NPDB reporting."
   outcomes: [
     hospital_liable_vicarious,
     hospital_liable_corporate_negligence,
@@ -31,38 +31,33 @@ fact adverse_privileges_over_30_days: bool ~ bernoulli(0.60) {
 }
 
 fact actor_is_hospital_employee: bool ~ bernoulli(0.30) {
-  description: "Negligent clinician is a direct W-2 employee acting within the scope of employment."
+  description: "Negligent clinician is a direct hospital employee acting within the scope of employment."
   cite: ["Restatement (Third) of Agency § 2.04"]
 }
 
 fact independent_contractor_under_hospital_control: bool ~ bernoulli(0.25) {
-  description: "Independent-contractor physician or nurse works under the direct operational control of an employed hospital clinician (borrowed servant)."
-  cite: ["Restatement (Second) of Agency § 227"]
+  description: "Independent-contractor clinician operates under the hospital's direct right of control (borrowed servant)."
+  cite: ["Buzan v. Mercy Hosp., Inc., 203 So. 2d 11, 13-14 (Fla. 3d DCA 1967)", "Vargas v. Dulzaides, 520 So. 2d 306, 307-08 (Fla. 3d DCA 1988)"]
 }
 
 fact hospital_held_out_apparent_agent: bool ~ bernoulli(0.30) {
-  description: "Hospital held out the independent-contractor physician (e.g., ER doctor) as its apparent or ostensible agent."
-  cite: ["Restatement (Second) of Torts § 429"]
+  description: "Hospital represented an independent-contractor physician as its agent and the patient relied to their detriment."
+  cite: ["Roessler v. Novak, 858 So. 2d 1158, 1161-62 (Fla. 2d DCA 2003)"]
 }
 
-fact joint_enterprise_community_of_interest: bool ~ bernoulli(0.15) {
-  description: "Hospital and physician group share an express agreement, common purpose, community of pecuniary interest, and equal right of control."
-  cite: ["St. Joseph Hosp. v. Wolff, 94 S.W.3d 513, 525-30 (Tex. 2002)"]
+fact non_delegable_statutory_or_contract_duty: bool ~ bernoulli(0.20) {
+  description: "Hospital undertook a non-delegable statutory or contractual duty to provide the clinical service (e.g., anesthesia)."
+  cite: ["Wax v. Tenet Health Sys. Hosps., Inc., 955 So. 2d 1, 9-11 (Fla. 4th DCA 2006)"]
 }
 
 fact malice_or_intentional_fraud: bool ~ bernoulli(0.15) {
-  description: "Peer review participant acted with intentional fraud or malice outside statutory good-faith protection."
+  description: "Peer review participant acted with intentional fraud or malice outside Florida statutory immunity."
   cite: ["Fla. Stat. § 395.0193(5)"]
 }
 
-fact physician_negligent: bool ~ bernoulli(0.65) {
-  description: "Treating clinician departed from the prevailing professional standard of care."
-  cite: ["Helling v. Carey, 519 P.2d 981, 983 (Wash. 1974)"]
-}
-
-fact customary_practice_unreasonable: bool ~ bernoulli(0.20) {
-  description: "Prevailing medical custom itself failed to require a simple, inexpensive, dispositive precaution."
-  cite: ["Helling v. Carey, 519 P.2d 981, 983 (Wash. 1974)"]
+fact departed_prevailing_professional_standard: bool ~ bernoulli(0.65) {
+  description: "Clinician breached the prevailing professional standard of care recognized as acceptable and appropriate by reasonably prudent similar providers."
+  cite: ["Fla. Stat. § 766.102(1)"]
 }
 
 // --- Procedural & Governance States ---
@@ -75,7 +70,7 @@ state npdb_report_filed: bool = false {
 }
 
 state hospital_credentialing_audit_failed: bool = false {
-  description: "Hospital breached its non-delegable corporate duty to monitor physician competence and credentialing."
+  description: "Hospital failed to exercise reasonable care in selecting, credentialing, or retaining competent medical staff."
 }
 
 // --- Procedural Moves ---
@@ -98,9 +93,9 @@ move file_npdb_adverse_action_report {
 move fail_credentialing_oversight {
   actor: hospital
   jurisdiction: "us.fl.supreme"
-  description: "Hospital fails to review physician qualifications or oversee clinical quality in breach of its direct corporate duty."
+  description: "Hospital fails to vet physician qualifications or monitor clinical competence in breach of its direct corporate duty."
   sets: { hospital_credentialing_audit_failed = true }
-  cite: ["Darling v. Charleston Cmty. Mem'l Hosp., 211 N.E.2d 253, 257 (Ill. 1965)", "Thompson v. Nason Hosp., 591 A.2d 703, 707 (Pa. 1991)"]
+  cite: ["Insinga v. LaBella, 543 So. 2d 209, 214 (Fla. 1989)", "Fla. Stat. § 766.110(1)"]
 }
 
 // --- Evaluative Sublemmas ---
@@ -140,28 +135,27 @@ sublemma reasonable_belief_warranted {
 }
 
 sublemma standard_of_care_breached {
-  jurisdiction: "us.fl.supreme"
+  jurisdiction: "us.fl.stat"
   decider: "jury"
-  description: "Clinician breached the applicable standard of care, including where prevailing custom itself is unreasonable under Helling."
+  description: "Claimant proved by the greater weight of the evidence that the clinician breached Florida's prevailing professional standard of care."
   weigh: {
-    2.2 * physician_negligent,
-    1.6 * customary_practice_unreasonable,
-    bias: -1.2
+    2.4 * departed_prevailing_professional_standard,
+    bias: -1.1
   } -> logistic
   n_cases: 0
-  cite: ["Helling v. Carey, 519 P.2d 981, 983 (Wash. 1974)"]
+  cite: ["Fla. Stat. § 766.102(1)"]
 }
 
 sublemma corporate_duty_breached {
   jurisdiction: "us.fl.supreme"
   decider: "jury"
-  description: "Hospital breached its direct non-delegable corporate duty to select, retain, and oversee competent medical staff."
+  description: "Hospital breached its direct Florida corporate duty to select and retain competent physicians on its medical staff."
   weigh: {
     2.4 * hospital_credentialing_audit_failed,
     bias: -1.0
   } -> logistic
   n_cases: 0
-  cite: ["Darling v. Charleston Cmty. Mem'l Hosp., 211 N.E.2d 253, 257 (Ill. 1965)", "Thompson v. Nason Hosp., 591 A.2d 703, 707 (Pa. 1991)"]
+  cite: ["Insinga v. LaBella, 543 So. 2d 209, 214 (Fla. 1989)", "Fla. Stat. § 766.110(1)"]
 }
 
 // --- Formalistic Doctrinal Rules ---
@@ -210,7 +204,7 @@ rule hcqia_immunity_stripped_fallback {
 }
 
 rule vicarious_respondeat_superior {
-  jurisdiction: "us.fl.supreme"
+  jurisdiction: "model.restatement"
   decider: "jury"
   priority: 60
   description: "Hospital is vicariously liable under respondeat superior for employee negligence within the scope of employment."
@@ -221,50 +215,50 @@ rule vicarious_respondeat_superior {
 }
 
 rule vicarious_borrowed_servant {
-  jurisdiction: "us.fl.supreme"
+  jurisdiction: "us.fl.dca"
   decider: "jury"
   priority: 55
-  description: "Under the borrowed servant doctrine, a hospital is vicariously liable when an independent contractor operates under an employed clinician's control."
+  description: "Under Florida's borrowed servant doctrine, liability tracks the entity exercising the right of control over the negligent act."
   when: not is_peer_review_challenge and not is_npdb_reporting_inquiry and independent_contractor_under_hospital_control and standard_of_care_breached
   yields: hospital_liable_vicarious
   n_cases: 0
-  cite: ["Restatement (Second) of Agency § 227"]
+  cite: ["Buzan v. Mercy Hosp., Inc., 203 So. 2d 11, 13-14 (Fla. 3d DCA 1967)", "Vargas v. Dulzaides, 520 So. 2d 306, 307-08 (Fla. 3d DCA 1988)"]
 }
 
 rule vicarious_apparent_agency {
-  jurisdiction: "us.fl.supreme"
+  jurisdiction: "us.fl.dca"
   decider: "jury"
   priority: 50
-  description: "Hospital is vicariously liable for an independent-contractor physician held out to the patient as its apparent or ostensible agent."
+  description: "Under Roessler v. Novak, a Florida hospital is vicariously liable for an independent-contractor physician held out as its apparent agent."
   when: not is_peer_review_challenge and not is_npdb_reporting_inquiry and hospital_held_out_apparent_agent and standard_of_care_breached
   yields: hospital_liable_vicarious
   n_cases: 0
-  cite: ["Restatement (Second) of Torts § 429"]
+  cite: ["Roessler v. Novak, 858 So. 2d 1158, 1161-62 (Fla. 2d DCA 2003)"]
 }
 
-rule vicarious_joint_enterprise {
-  jurisdiction: "us.fl.supreme"
+rule vicarious_non_delegable_duty {
+  jurisdiction: "us.fl.dca"
   decider: "jury"
   priority: 45
-  description: "Joint enterprise liability requires a community of pecuniary interest and equal right of control."
-  when: not is_peer_review_challenge and not is_npdb_reporting_inquiry and joint_enterprise_community_of_interest and standard_of_care_breached
+  description: "Under Wax v. Tenet, a Florida hospital cannot escape liability for negligence in discharging a statutory or contractual non-delegable duty."
+  when: not is_peer_review_challenge and not is_npdb_reporting_inquiry and non_delegable_statutory_or_contract_duty and standard_of_care_breached
   yields: hospital_liable_vicarious
   n_cases: 0
-  cite: ["St. Joseph Hosp. v. Wolff, 94 S.W.3d 513, 525-30 (Tex. 2002)"]
+  cite: ["Wax v. Tenet Health Sys. Hosps., Inc., 955 So. 2d 1, 9-11 (Fla. 4th DCA 2006)"]
 }
 
 rule corporate_negligence_direct_duty {
   jurisdiction: "us.fl.supreme"
   decider: "jury"
   priority: 40
-  description: "Hospital owes a direct, non-delegable corporate duty to uphold clinical standards and oversee medical staff competence."
+  description: "Under Insinga v. LaBella and Fla. Stat. § 766.110, a Florida hospital owes an independent corporate duty to select and retain competent medical staff."
   when: not is_peer_review_challenge and not is_npdb_reporting_inquiry and corporate_duty_breached
   yields: hospital_liable_corporate_negligence
   n_cases: 0
-  cite: ["Darling v. Charleston Cmty. Mem'l Hosp., 211 N.E.2d 253, 257 (Ill. 1965)", "Thompson v. Nason Hosp., 591 A.2d 703, 707 (Pa. 1991)"]
+  cite: ["Insinga v. LaBella, 543 So. 2d 209, 214 (Fla. 1989)", "Fla. Stat. § 766.110(1)"]
 }
 
-// --- Exam Scenarios ---
+// --- Scenarios ---
 scenario "HCQIA Peer Review With Full 4-Prong Compliance" {
   description: "Hospital revokes privileges after full notice, hearing, and good-faith quality review."
   observe: {
@@ -278,29 +272,29 @@ scenario "HCQIA Peer Review With Full 4-Prong Compliance" {
   moves: [provide_hcqia_notice_and_hearing]
 }
 
-scenario "Borrowed Servant Operating Room Control" {
-  description: "An independent-contractor nurse works under the direct control of a hospital-employed surgeon who breaches the standard of care."
+scenario "Florida Apparent Agency Radiologist (Roessler)" {
+  description: "Hospital furnishes an independent-contractor radiologist to a patient who relies on the hospital for care."
   observe: {
     is_peer_review_challenge = false,
     is_npdb_reporting_inquiry = false,
     actor_is_hospital_employee = false,
-    independent_contractor_under_hospital_control = true,
-    hospital_held_out_apparent_agent = false,
-    joint_enterprise_community_of_interest = false,
+    independent_contractor_under_hospital_control = false,
+    hospital_held_out_apparent_agent = true,
+    non_delegable_statutory_or_contract_duty = false,
     standard_of_care_breached = true
   }
   moves: []
 }
 
-scenario "Corporate Negligence Credentialing Failure" {
-  description: "Hospital fails to monitor an independent-contractor physician's competence despite repeated red flags."
+scenario "Florida Corporate Negligence Credentialing Failure (Insinga)" {
+  description: "Hospital fails to vet staff credentials and grants privileges to an unqualified practitioner."
   observe: {
     is_peer_review_challenge = false,
     is_npdb_reporting_inquiry = false,
     actor_is_hospital_employee = false,
     independent_contractor_under_hospital_control = false,
     hospital_held_out_apparent_agent = false,
-    joint_enterprise_community_of_interest = false,
+    non_delegable_statutory_or_contract_duty = false,
     corporate_duty_breached = true
   }
   moves: [fail_credentialing_oversight]

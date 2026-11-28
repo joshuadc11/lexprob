@@ -332,7 +332,7 @@
     {
       "id": "health-hipaa-common-rule-us-supreme-skeleton",
       "domain": "health",
-      "title": "Health Law Unit 1 — HIPAA Privacy Rule & Common Rule Human-Subjects Research",
+      "title": "HIPAA Privacy Rule & Common Rule Human-Subjects Research",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -350,7 +350,7 @@
     {
       "id": "health-hospital-liability-peer-review-us-fl-supreme-skeleton",
       "domain": "health",
-      "title": "Health Law Unit 2 — Hospital Vicarious/Corporate Liability, HCQIA Peer Review & NPDB",
+      "title": "Florida Hospital Vicarious/Corporate Liability, HCQIA Peer Review & NPDB",
       "jurisdiction": "us.fl.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -358,16 +358,51 @@
       "primary_authorities": [
         "42 U.S.C. § 11112(a)",
         "Fla. Stat. § 395.0193(5)",
-        "Darling v. Charleston Cmty. Mem'l Hosp., 211 N.E.2d 253, 257-58 (Ill. 1965)"
+        "Insinga v. LaBella, 543 So. 2d 209, 214 (Fla. 1989)"
       ],
       "verify_cmd": "python3 -m lexprob.cli check domains/health/us_fl_supreme/hospital_liability_peer_review.lex && python3 -m lexprob.cli audit domains/health/us_fl_supreme/hospital_liability_peer_review.lex",
       "claimed_by": null,
       "pr": null
     },
     {
+      "id": "health-fraud-abuse-fca-aks-stark-us-supreme-skeleton",
+      "domain": "health",
+      "title": "Healthcare Fraud & Abuse — False Claims Act, Anti-Kickback Statute & Stark Law",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 80,
+      "primary_authorities": [
+        "31 U.S.C. § 3729(a)(1)(A)",
+        "42 U.S.C. § 1320a-7b(b)",
+        "42 U.S.C. § 1395nn(a)(1)",
+        "Universal Health Servs., Inc. v. United States ex rel. Escobar, 579 U.S. 176, 191-96 (2016)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/health/us_supreme/fraud_and_abuse_fca_aks_stark.lex && python3 -m lexprob.cli audit domains/health/us_supreme/fraud_and_abuse_fca_aks_stark.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "health-emtala-treatment-duties-us-supreme-skeleton",
+      "domain": "health",
+      "title": "EMTALA Emergency Screening/Stabilization & Informed Consent Duties",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 60,
+      "primary_authorities": [
+        "42 U.S.C. § 1395dd(a)",
+        "Roberts v. Galen of Va., Inc., 525 U.S. 249, 252-53 (1999)",
+        "Canterbury v. Spence, 464 F.2d 772, 786-92 (D.C. Cir. 1972)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/health/us_supreme/emtala_and_treatment_duties.lex && python3 -m lexprob.cli audit domains/health/us_supreme/emtala_and_treatment_duties.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
       "id": "crimpro-counsel-iac-us-supreme-skeleton",
       "domain": "criminal_procedure",
-      "title": "Criminal Procedure Adversary System — Right to Counsel (Gideon/Faretta) & Ineffective Assistance (Strickland/McCoy/Cronic)",
+      "title": "Right to Counsel (Gideon/Faretta) & Ineffective Assistance (Strickland/McCoy/Cronic)",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -385,7 +420,7 @@
     {
       "id": "crimpro-pretrial-brady-speedy-us-supreme-skeleton",
       "domain": "criminal_procedure",
-      "title": "Criminal Procedure Adversary System — Bail, Charging Discretion, Speedy Trial (Barker/STA) & Brady Discovery",
+      "title": "Bail, Charging Discretion, Speedy Trial (Barker/STA) & Brady Discovery",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -403,7 +438,7 @@
     {
       "id": "crimpro-resolution-pleas-juries-dj-us-supreme-skeleton",
       "domain": "criminal_procedure",
-      "title": "Criminal Procedure Adversary System — Guilty Pleas (Rule 11/Lafler), Juries (Batson/Pena-Rodriguez) & Double Jeopardy (Blockburger/Ashe)",
+      "title": "Guilty Pleas (Rule 11/Lafler), Juries (Batson/Pena-Rodriguez) & Double Jeopardy (Blockburger/Ashe)",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -419,9 +454,45 @@
       "pr": null
     },
     {
+      "id": "crimpro-miranda-interrogations-us-supreme-skeleton",
+      "domain": "criminal_procedure",
+      "title": "Police Interrogations — Due Process Voluntariness, Miranda Custody/Interrogation, Invocations & Exceptions",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "U.S. Const. amend. V",
+        "Miranda v. Arizona, 384 U.S. 436, 444 (1966)",
+        "Edwards v. Arizona, 451 U.S. 477, 484-85 (1981)",
+        "Colorado v. Connelly, 479 U.S. 157, 163-67 (1986)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/miranda_and_interrogations.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/miranda_and_interrogations.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "crimpro-terry-stops-seizures-us-supreme-skeleton",
+      "domain": "criminal_procedure",
+      "title": "Fourth Amendment Seizures, Terry Stops & Frisks, Traffic Stops (Whren/Rodriguez) & Fruit of the Poisonous Tree",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 100,
+      "primary_authorities": [
+        "U.S. Const. amend. IV",
+        "Terry v. Ohio, 392 U.S. 1, 21-22 (1968)",
+        "Rodriguez v. United States, 575 U.S. 348, 354-57 (2015)",
+        "Utah v. Strieff, 579 U.S. 232, 237-39 (2016)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/crimpro/us_supreme/terry_stops_and_seizures.lex && python3 -m lexprob.cli audit domains/crimpro/us_supreme/terry_stops_and_seizures.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
       "id": "evidence-sorter-relevance-best-evidence-us-supreme-skeleton",
       "domain": "evidence",
-      "title": "Evidence Week 1 — The Sorter (FRE 104/401-403/105/601-603/901-902/1002-1004 & Old Chief)",
+      "title": "Federal Evidence Threshold Gates — FRE 104, 105, 401-403, 601-603, 901-902, 1002-1004 & Old Chief",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -439,7 +510,7 @@
     {
       "id": "evidence-propensity-character-habit-us-supreme-skeleton",
       "domain": "evidence",
-      "title": "Evidence Week 2 — Propensity Ban, MIMIC 404(b)(2) (Huddleston), Mercy Rule & Michelson (FRE 405-406)",
+      "title": "Federal Character, Propensity, MIMIC 404(b)(2) (Huddleston), Mercy Rule & Habit (FRE 404-406)",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -457,7 +528,7 @@
     {
       "id": "evidence-impeachment-opinions-us-supreme-skeleton",
       "domain": "evidence",
-      "title": "Evidence Weeks 3 & 5 — Impeachment (FRE 607-613/Abel/Tome) & Lay/Expert Opinions (2023 FRE 702/Daubert/Smith v. Arizona)",
+      "title": "Federal Impeachment (FRE 607-613/Abel/Tome) & Lay/Expert Opinions (2023 FRE 702/Daubert/Smith v. Arizona)",
       "jurisdiction": "us.supreme",
       "task_type": "skeleton",
       "status": "verified",
@@ -469,6 +540,25 @@
         "Smith v. Arizona, 602 U.S. 779, 795-96 (2024)"
       ],
       "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/impeachment_and_opinions.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/impeachment_and_opinions.lex",
+      "claimed_by": null,
+      "pr": null
+    },
+    {
+      "id": "evidence-privileges-policy-exclusions-us-supreme-skeleton",
+      "domain": "evidence",
+      "title": "Federal Privileges (FRE 501-502/Upjohn/Zolin/Hickman/Trammel/Jaffee) & Categorical Policy Exclusions (FRE 407-412)",
+      "jurisdiction": "us.supreme",
+      "task_type": "skeleton",
+      "status": "verified",
+      "target_n_cases": 80,
+      "primary_authorities": [
+        "Fed. R. Evid. 407",
+        "Fed. R. Evid. 501",
+        "Fed. R. Evid. 502(b)",
+        "Upjohn Co. v. United States, 449 U.S. 383, 389-94 (1981)",
+        "United States v. Zolin, 491 U.S. 554, 562-63 (1989)"
+      ],
+      "verify_cmd": "python3 -m lexprob.cli check domains/evidence/us_supreme/privileges_and_policy_exclusions.lex && python3 -m lexprob.cli audit domains/evidence/us_supreme/privileges_and_policy_exclusions.lex",
       "claimed_by": null,
       "pr": null
     }
