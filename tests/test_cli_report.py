@@ -137,6 +137,8 @@ def test_cli_build_site(tmp_path: Path, capsys):
     assert "Jurisdictional Hierarchy Coverage" in index_html
     assert "appellate.html" in index_html
     assert "contracts.html" in index_html
+    assert "civpro-12b6.html" in index_html
+    assert (site_dir / "civpro-12b6.html").exists()
 
     app_page = site_dir / "appellate.html"
     con_page = site_dir / "contracts.html"
