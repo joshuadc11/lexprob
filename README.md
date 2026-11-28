@@ -1,0 +1,84 @@
+# LexProb — Probabilistic Legal Verification Language
+
+`lexprob` is a domain-specific language, static verifier, probabilistic inference engine, and domain-generalizable document-ingestion compiler for legal reasoning under uncertainty.
+
+## Two-Layer Architecture: Formal Skeleton + Probabilistic Sublemmas
+
+Rather than either collapsing legal doctrine into an opaque black-box regression or forcing open-textured standards into brittle deductive proofs, `lexprob` separates legal reasoning into two clean layers:
+
+1. **Formalistic Deductive Skeleton (`state`, `move`, `rule`, `overrides`)**
+   - Exact Boolean conjunctions (e.g., all four *Olano* plain-error prongs, or *offer ∧ acceptance ∧ consideration* in contract formation) with zero compensatory leakage.
+   - Ordered stateful procedural/transactional moves (`timely_objection`, `affirmatively_consent`, `ratify_after_discovery`).
+   - Defeasible `overrides` hierarchies (e.g., jurisdictional dismissal > waiver > structural error > harmless/plain error).
+2. **Probabilistic Sublemmas (`sublemma`) & Exogenous Facts (`fact`)**
+   - Open-textured evaluative leaf predicates (`error_is_plain`, `affects_substantial_rights`, `impugns_fairness_integrity`, `valid_consideration`) calibrated from real case corpora via MAP logistic regression or Beta priors with explicit `n_cases` epistemic credible intervals and verbatim citations.
+   - Common Random Numbers (CRN) counterfactual sensitivity analysis over facts, sublemmas, and moves.
+
+## Registered Domain Packs
+
+List all registered legal domain packs:
+
+```bash
+python3 -m lexprob.cli domains
+```
+
+Built-in packs:
+- **`appellate`** — Federal Appellate Review (preservation, waiver, strict four-prong *Olano* plain error, *Chapman*/*Kotteakos* harmless error, structural & jurisdictional exceptions).
+- **`contracts`** — Contract Formation & Unconscionability (strict conjunctive formation skeleton over offer/acceptance/consideration, fraud & ratification overrides, and procedural/substantive unconscionability balancing).
+
+## Quickstart
+
+```bash
+# 1. Ingest a corpus of appellate opinions into a calibrated .lex program
+python3 -m lexprob.cli ingest examples/appellate_corpus -o examples/compiled_appellate.lex --pack appellate
+
+# 2. Statically verify the .lex program (types, override cycles, sublemmas, reachability, citations)
+python3 -m lexprob.cli check examples/compiled_appellate.lex
+
+# 3. Print a Doctrinal & Calibration Audit Table (every move, sublemma, and rule with pinpoint citations & n_cases)
+python3 -m lexprob.cli audit examples/compiled_appellate.lex
+python3 -m lexprob.cli audit examples/compiled_appellate.lex --markdown
+
+# 4. Run probabilistic inference, sublemma pass rates, trajectory, and CRN sensitivity
+python3 -m lexprob.cli run examples/compiled_appellate.lex -s "Unpreserved Error Under Plain-Error Review (Olano)"
+
+# 5. Generate a standalone interactive HTML report (with sublemma pass rates & live What-If sandbox)
+python3 -m lexprob.cli report examples/compiled_appellate.lex -o examples/appellate_report.html \
+  -s "Unpreserved Error Under Plain-Error Review (Olano)"
+
+# 6. Build a complete static public formalization website (Lean Blueprints style, ready for GitHub Pages)
+python3 -m lexprob.cli build-site -o _site
+```
+
+## Filtering Mixed Corpora to Judicial Opinions Only
+
+When ingesting mixed directories that contain both judicial opinions and Solicitor General / party briefs (such as `data/scotus_appellate_slice` or `data/drive_corpus/bench_prose_corpus`), pass `--opinions-only` to automatically exclude party briefs and certiorari petitions:
+
+```bash
+python3 -m lexprob.cli ingest data/scotus_appellate_slice -o out/scotus_appellate.lex \
+  --pack appellate --opinions-only
+```
+
+## Using Another Domain Pack (`--pack contracts`)
+
+```bash
+python3 -m lexprob.cli ingest /path/to/contract_cases -o out/contracts.lex --pack contracts
+python3 -m lexprob.cli check out/contracts.lex
+python3 -m lexprob.cli run out/contracts.lex
+```
+
+## Zero-Output-Token Extraction with Gemini Decisions API (`--backend decision`)
+
+For arbitrary real-world legal opinions and PDFs, use `--backend decision` (powered by `gemini-decision-1` via `POST https://generativelanguage.googleapis.com/v1beta/decisions`) to score every domain-pack fact, move, sublemma, and disposition in a single forward pass:
+
+```bash
+export GEMINI_API_KEY="your-key"
+python3 -m lexprob.cli ingest data/scotus_appellate_slice -o out/scotus_decision.lex \
+  --pack appellate --opinions-only --backend decision
+```
+
+## Running Tests
+
+```bash
+python3 -m pytest -v
+```

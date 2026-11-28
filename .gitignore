@@ -1,0 +1,22 @@
+# Python & test caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Local downloaded corpora & scratch data (never commit raw Drive archives)
+data/
+_ci_out/
+_site/
+
+# Local ad-hoc SCOTUS runs (keep clean benchmark corpus in examples/appellate_corpus/)
+examples/scotus_*
+examples/extracted_records.json
+
+# OS / editor
+.DS_Store
+.env

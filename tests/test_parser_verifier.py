@@ -1,0 +1,375 @@
+"""Tests for the .lex lexer, parser, and static verifier."""
+
+import pytest
+
+from lexprob.parser import ParseError, parse_lex
+from lexprob.verifier import verify_program
+
+
+VALID_PROGRAM = """
+domain MiniAppeal {
+  description: "Minimal appellate test domain"
+  outcomes: [reversed, affirmed, dismissed]
+  default_outcome: affirmed
+}
+
+fact error_occurred: bool ~ bernoulli(0.8)
+fact prejudice: float ~ beta(2, 2)
+state preserved: bool = false
+
+move object_at_trial {
+  actor: appellant
+  sets: { preserved = true }
+  cite: "Fed. R. Evid. 103"
+}
+
+rule structural overrides harmless {
+  when: error_occurred and preserved and prejudice > 0.95
+  yields: reversed
+  n_cases: 5
+  cite: "Fulminante"
+}
+
+rule harmless {
+  when: error_occurred and preserved
+  weigh: {
+    2.0 * prejudice,
+    bias: -1.0
+  } -> logistic -> yields: reversed else: affirmed
+  n_cases: 10
+  cite: "Kotteakos"
+}
+
+rule jurisdictional {
+  when: not error_occurred
+  yields: dismissed
+  n_cases: 3
+  cite: "Steel Co."
+}
+
+scenario "Basic" {
+  observe: { error_occurred = true, prejudice = 0.7 }
+  moves: [object_at_trial]
+}
+"""
+
+
+def test_parse_and_verify_valid_program():
+    prog = parse_lex(VALID_PROGRAM)
+    assert prog.domain is not None
+    assert prog.domain.name == "MiniAppeal"
+    assert len(prog.facts) == 2
+    assert len(prog.moves) == 1
+    assert len(prog.rules) == 3
+    vr = verify_program(prog)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+    assert len(vr.warnings) == 0
+
+
+def test_detects_override_cycle():
+    src = """
+    domain CycleTest { outcomes: [a, b] }
+    fact x: bool ~ bernoulli(0.5)
+    rule r1 overrides r2 { when: x yields: a cite: "C1" }
+    rule r2 overrides r1 { when: x yields: b cite: "C2" }
+    """
+    vr = verify_program(parse_lex(src))
+    assert not vr.ok
+    assert any(d.code == "E046" for d in vr.errors)
+
+
+def test_detects_fact_mutation_by_move():
+    src = """
+    domain MutTest { outcomes: [a] }
+    fact x: bool ~ bernoulli(0.5)
+    move bad_move { sets: { x = true } }
+    rule r1 { when: x yields: a cite: "C1" }
+    """
+    vr = verify_program(parse_lex(src))
+    assert not vr.ok
+    assert any(d.code == "E030" for d in vr.errors)
+
+
+def test_detects_type_and_distribution_errors():
+    src = """
+    domain BadDist { outcomes: [a] }
+    fact x: bool ~ beta(2, 2)
+    fact p: bool ~ bernoulli(1.5)
+    rule r1 { when: x + 1 yields: a cite: "C1" }
+    """
+    vr = verify_program(parse_lex(src))
+    assert not vr.ok
+    codes = {d.code for d in vr.errors}
+    assert "E020" in codes
+    assert "E021" in codes
+    assert "E040" in codes
+
+
+def test_warns_on_unreachable_outcome_and_missing_citation():
+    src = """
+    domain WarnTest { outcomes: [a, orphan_outcome] }
+    fact x: bool ~ bernoulli(0.5)
+    rule r1 { when: x yields: a }
+    """
+    vr = verify_program(parse_lex(src))
+    assert vr.ok
+    wcodes = {d.code for d in vr.warnings}
+    assert "W001" in wcodes  # missing citation
+    assert "W002" in wcodes  # unreachable outcome
+
+
+def test_parse_error_reports_line():
+    with pytest.raises(ParseError) as exc_info:
+        parse_lex("domain Broken {\n  outcomes: [a, b\n}")
+    assert "line" in str(exc_info.value)
+
+
+def test_sublemma_parsing_and_verification():
+    src = """
+    domain PlainError {
+      outcomes: [reversed_remanded, affirmed]
+      default_outcome: affirmed
+    }
+
+    fact error_occurred: bool ~ bernoulli(0.9)
+    fact record_strength: float ~ beta(3, 2)
+    state preserved: bool = false
+
+    sublemma error_is_plain {
+      description: "Whether the error was clear or obvious under settled law."
+      prob: 0.65
+      n_cases: 12
+      cite: ["United States v. Olano, 507 U.S. 725, 734 (1993)"]
+    }
+
+    sublemma affects_substantial_rights {
+      description: "Reasonable probability of a different outcome."
+      weigh: {
+        2.5 * record_strength,
+        0.5 * error_is_plain,
+        bias: -1.0
+      } -> logistic
+      n_cases: 15
+      cite: ["United States v. Dominguez Benitez, 542 U.S. 74 (2004)"]
+    }
+
+    sublemma plain_and_prejudicial {
+      expr: error_is_plain and affects_substantial_rights
+      cite: ["Olano"]
+    }
+
+    rule plain_error_reversal {
+      when: error_occurred and not preserved and plain_and_prejudicial
+      yields: reversed_remanded
+      cite: ["Fed. R. Crim. P. 52(b)"]
+    }
+
+    scenario "Overrides" {
+      observe: {
+        error_occurred = true,
+        error_is_plain = true,
+        affects_substantial_rights ~ bernoulli(0.9)
+      }
+    }
+    """
+    prog = parse_lex(src)
+    assert len(prog.sublemmas) == 3
+    assert prog.sublemmas[0].name == "error_is_plain"
+    assert prog.sublemmas[0].prob == 0.65
+    assert prog.sublemmas[0].n_cases == 12
+    assert prog.sublemmas[1].weigh is not None
+    assert len(prog.sublemmas[1].weigh.terms) == 2
+    assert prog.sublemmas[2].expr is not None
+
+    vr = verify_program(prog)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+    assert len(vr.warnings) == 0
+
+
+def test_sublemma_static_errors_and_warnings():
+    src = """
+    domain BadSublemmas { outcomes: [yes, no] default_outcome: no }
+    fact cat: enum ~ categorical("a": 0.5, "b": 0.5)
+    fact x: float ~ beta(2, 2)
+
+    sublemma bad_prob {
+      prob: 1.5
+      n_cases: 0
+    }
+
+    sublemma bad_prob {
+      prob: 0.5
+      cite: "Dup"
+    }
+
+    sublemma bad_weigh {
+      weigh: { 1.0 * cat, bias: 0.0 } -> logistic
+      cite: "C1"
+    }
+
+    sublemma bad_expr {
+      expr: x + 1.0
+      cite: "C2"
+    }
+
+    sublemma empty_mode {
+      cite: "C3"
+    }
+
+    sublemma forward_ref {
+      expr: later_sublemma
+      cite: "C4"
+    }
+
+    sublemma later_sublemma {
+      prob: 0.5
+      cite: "C5"
+    }
+
+    rule r { when: later_sublemma yields: yes cite: "R1" }
+    """
+    vr = verify_program(parse_lex(src))
+    assert not vr.ok
+    ecodes = {d.code for d in vr.errors}
+    wcodes = {d.code for d in vr.warnings}
+    assert "E042" in ecodes  # prob out of [0, 1]
+    assert "E043" in ecodes  # n_cases < 1
+    assert "E005" in ecodes  # duplicate sublemma
+    assert "E044" in ecodes  # enum in weigh term
+    assert "E061" in ecodes  # non-bool expr
+    assert "E060" in ecodes  # missing prob/weigh/expr
+    assert "E010" in ecodes  # forward reference to later_sublemma
+    assert "W001" in wcodes  # missing citation on bad_prob
+
+
+def test_disallow_mutating_sublemma_in_move_or_rule():
+    src = """
+    domain MutSublemma { outcomes: [a, b] default_outcome: b }
+    sublemma sl { prob: 0.5 cite: "C1" }
+    move m { sets: { sl = true } }
+    rule r {
+      when: sl
+      sets: { sl = false }
+      yields: a
+      cite: "C2"
+    }
+    """
+    vr = verify_program(parse_lex(src))
+    assert not vr.ok
+    e030 = [d for d in vr.errors if d.code == "E030"]
+    assert len(e030) == 2
+
+
+def test_unicode_escape_decoding_in_strings():
+    src = r"""
+    domain UnicodeTest {
+      outcomes: [a]
+      jurisdiction: "us.fl.supreme"
+    }
+    fact x: bool ~ bernoulli(0.5)
+    rule r {
+      when: x
+      yields: a
+      cite: ["U.C.C. \u00a7 2-302(1)"]
+    }
+    """
+    prog = parse_lex(src)
+    assert prog.rules[0].cites == ["U.C.C. § 2-302(1)"]
+    assert prog.domain is not None
+    assert prog.domain.jurisdiction == "us.fl.supreme"
+
+
+def test_jurisdiction_lex_superior_e047():
+    """Lower-court rules cannot override binding higher-court rules (E047), while higher-over-lower and state-over-Restatement are allowed."""
+    illegal_src = """
+    domain BadSupremacy {
+      outcomes: [a, b]
+      default_outcome: b
+    }
+    fact x: bool ~ bernoulli(0.5)
+
+    rule scotus_rule {
+      jurisdiction: "us.supreme"
+      when: x
+      yields: a
+      cite: ["SCOTUS"]
+    }
+    rule cir11_rule overrides scotus_rule {
+      jurisdiction: "us.fed.cir11"
+      when: x
+      yields: b
+      cite: ["11th Cir."]
+    }
+    rule dist_rule overrides cir11_rule {
+      jurisdiction: "us.fed.dist"
+      when: x
+      yields: b
+      cite: ["S.D. Fla."]
+    }
+    rule fl_supreme_rule {
+      jurisdiction: "us.fl.supreme"
+      when: x
+      yields: a
+      cite: ["Fla."]
+    }
+    rule fl_dca_rule overrides fl_supreme_rule {
+      jurisdiction: "us.fl.dca"
+      when: x
+      yields: b
+      cite: ["Fla. 3d DCA"]
+    }
+    """
+    vr_bad = verify_program(parse_lex(illegal_src))
+    assert not vr_bad.ok
+    e047 = [d for d in vr_bad.errors if d.code == "E047"]
+    assert len(e047) == 3
+
+    legal_src = """
+    domain GoodSupremacy {
+      outcomes: [a, b]
+      default_outcome: b
+      jurisdiction: "us.fl.supreme"
+    }
+    fact x: bool ~ bernoulli(0.5)
+    state s: bool = false
+
+    move m {
+      jurisdiction: "us.fl.trial"
+      sets: { s = true }
+      cite: ["Fla. R. Civ. P. 1.110"]
+    }
+    sublemma sl {
+      jurisdiction: "us.fl.dca"
+      prob: 0.6
+      cite: ["Fla. 3d DCA"]
+    }
+    rule restatement_rule {
+      jurisdiction: "model.restatement"
+      when: x
+      yields: b
+      cite: ["Restatement (Second) of Contracts § 90"]
+    }
+    rule fl_supreme_override overrides restatement_rule {
+      jurisdiction: "us.fl.supreme"
+      when: x and sl
+      yields: a
+      cite: ["Fla. Sup. Ct."]
+    }
+    rule scotus_override overrides fl_supreme_override {
+      jurisdiction: "us.supreme"
+      when: x and s
+      yields: a
+      cite: ["U.S. Const."]
+    }
+    rule cir11_state_law overrides fl_supreme_override {
+      jurisdiction: "us.fed.cir11"
+      when: x
+      yields: b
+      cite: ["11th Cir. Erie"]
+    }
+    """
+    prog_good = parse_lex(legal_src)
+    assert prog_good.moves[0].jurisdiction == "us.fl.trial"
+    assert prog_good.sublemmas[0].jurisdiction == "us.fl.dca"
+    vr_good = verify_program(prog_good)
+    assert vr_good.ok, [str(d) for d in vr_good.diagnostics]

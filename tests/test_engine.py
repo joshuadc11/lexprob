@@ -1,0 +1,333 @@
+"""Tests for the probabilistic inference engine, epistemic CIs, trajectories, and sensitivity."""
+
+import math
+
+from lexprob.engine import evaluate_scenario
+from lexprob.parser import parse_lex
+
+
+def test_analytical_logistic_accuracy():
+    """With large n_cases and fixed fact x=0.8, P(win) should match sigmoid(2.0*0.8 - 0.6) = sigmoid(1.0)."""
+    src = """
+    domain ExactLogistic { outcomes: [win, lose] }
+    fact x: float ~ beta(2, 2)
+    rule r {
+      when: true
+      weigh: { 2.0 * x, bias: -0.6 } -> logistic -> yields: win else: lose
+      n_cases: 5000
+      cite: "Analytical Test"
+    }
+    scenario "Fixed" { observe: { x = 0.8 } }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(
+        prog, prog.scenarios[0], n_epistemic=40, n_aleatoric=250, seed=7,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    expected = 1.0 / (1.0 + math.exp(-1.0))  # ~0.7311
+    win_stat = next(o for o in res.outcomes if o.outcome == "win")
+    assert abs(win_stat.mean - expected) < 0.025
+
+
+def test_epistemic_ci_narrows_with_more_cases():
+    """A rule backed by n_cases=3 must have a substantially wider 90% CI than one backed by n_cases=300."""
+    def ci_width(n_cases: int) -> float:
+        src = f"""
+        domain EpistemicTest {{ outcomes: [yes, no] }}
+        fact f: bool ~ bernoulli(1.0)
+        rule r {{
+          when: f
+          prob: 0.6
+          yields: yes else: no
+          n_cases: {n_cases}
+          cite: "Test"
+        }}
+        """
+        prog = parse_lex(src)
+        res = evaluate_scenario(
+            prog, n_epistemic=80, n_aleatoric=100, seed=11,
+            compute_trajectory=False, compute_sensitivity=False
+        )
+        yes = next(o for o in res.outcomes if o.outcome == "yes")
+        return yes.ci_high - yes.ci_low
+
+    w_small = ci_width(3)
+    w_large = ci_width(300)
+    assert w_small > w_large * 2.5
+
+
+def test_overrides_and_move_order_semantics():
+    """Verify move preconditions, state transitions, and defeasible rule overrides."""
+    src = """
+    domain OrderTest {
+      outcomes: [reversed, waived, affirmed]
+      default_outcome: affirmed
+    }
+    fact err: bool ~ bernoulli(1.0)
+    state preserved: bool = false
+    state waived_flag: bool = false
+
+    move object { sets: { preserved = true } }
+    move consent { sets: { waived_flag = true, preserved = false } }
+
+    rule waiver_bar overrides preserved_review {
+      when: waived_flag
+      yields: waived
+      cite: "Olano"
+    }
+    rule preserved_review {
+      when: err and preserved
+      yields: reversed
+      cite: "Chapman"
+    }
+    """
+    prog = parse_lex(src)
+
+    # Objecting then consenting -> waived (overrides preserved_review)
+    res1 = evaluate_scenario(prog, moves=["object", "consent"], n_epistemic=10, n_aleatoric=50, seed=1)
+    assert next(o for o in res1.outcomes if o.outcome == "waived").mean == 1.0
+    # Trajectory shows baseline -> reversed after object -> waived after consent
+    assert res1.trajectory[0].distribution["affirmed"] == 1.0
+    assert res1.trajectory[1].distribution["reversed"] == 1.0
+    assert res1.trajectory[2].distribution["waived"] == 1.0
+
+
+def test_sensitivity_identifies_dominant_driver():
+    src = """
+    domain SensTest { outcomes: [win, lose] }
+    fact strong_factor: float ~ beta(2, 2)
+    fact weak_factor: float ~ beta(2, 2)
+    rule r {
+      when: true
+      weigh: {
+        4.0 * strong_factor,
+        0.1 * weak_factor,
+        bias: -2.0
+      } -> logistic -> yields: win else: lose
+      n_cases: 100
+      cite: "Test"
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(prog, target_outcome="win", n_epistemic=20, n_aleatoric=100, seed=5)
+    assert res.sensitivity[0].name == "strong_factor"
+    assert res.sensitivity[0].delta > 0.45
+
+
+def test_strict_conjunctive_gate_no_compensatory_leakage():
+    """If any prong sublemma is observed false, a conjunctive rule yields exactly 0.0%."""
+    src = """
+    domain PlainErrorGate {
+      outcomes: [reversed_remanded, affirmed]
+      default_outcome: affirmed
+    }
+
+    fact error_occurred: bool ~ bernoulli(1.0)
+    state preserved: bool = false
+
+    sublemma error_is_plain {
+      prob: 0.8
+      n_cases: 20
+      cite: ["Olano"]
+    }
+    sublemma affects_substantial_rights {
+      prob: 0.9
+      n_cases: 20
+      cite: ["Olano"]
+    }
+    sublemma impugns_fairness_integrity {
+      prob: 0.9
+      n_cases: 20
+      cite: ["Olano"]
+    }
+
+    rule plain_error_reversal {
+      when: error_occurred and not preserved and error_is_plain and affects_substantial_rights and impugns_fairness_integrity
+      priority: 10
+      yields: reversed_remanded
+      cite: ["Fed. R. Crim. P. 52(b)"]
+    }
+
+    rule plain_error_forfeited {
+      when: error_occurred and not preserved
+      priority: 1
+      yields: affirmed
+      cite: ["Olano"]
+    }
+
+    scenario "ProngFailed" {
+      observe: {
+        error_is_plain = false,
+        affects_substantial_rights = true,
+        impugns_fairness_integrity = true
+      }
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(
+        prog, prog.scenarios[0], n_epistemic=20, n_aleatoric=100, seed=42,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    rev = next(o for o in res.outcomes if o.outcome == "reversed_remanded")
+    aff = next(o for o in res.outcomes if o.outcome == "affirmed")
+    assert rev.mean == 0.0
+    assert rev.ci_low == 0.0
+    assert rev.ci_high == 0.0
+    assert aff.mean == 1.0
+
+    plain_stat = next(s for s in res.sublemma_stats if s.name == "error_is_plain")
+    assert plain_stat.pass_rate == 0.0
+    assert plain_stat.cites == ["Olano"]
+
+
+def test_sublemma_prob_weigh_expr_stats_and_bernoulli_override():
+    """Verify prob, weigh->logistic, expr sublemmas, to_dict serialization, and bernoulli overrides."""
+    src = """
+    domain SublemmaModes {
+      outcomes: [pass_all, fail]
+      default_outcome: fail
+    }
+    fact x: float ~ beta(2, 2)
+
+    sublemma s_prob {
+      prob: 0.7
+      n_cases: 5000
+      cite: ["C1"]
+    }
+    sublemma s_weigh {
+      weigh: { 2.0 * x, bias: -0.6 } -> logistic
+      n_cases: 5000
+      cite: ["C2"]
+    }
+    sublemma s_expr {
+      expr: s_prob and s_weigh
+      cite: ["C3"]
+    }
+
+    rule gate {
+      when: s_expr
+      yields: pass_all
+      cite: ["R1"]
+    }
+
+    scenario "FixedX" {
+      observe: { x = 0.8 }
+    }
+
+    scenario "BernoulliOverride" {
+      observe: { x = 0.8, s_prob ~ bernoulli(0.95) }
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(
+        prog, prog.scenarios[0], n_epistemic=30, n_aleatoric=250, seed=7,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    stats = {s.name: s for s in res.sublemma_stats}
+    expected_weigh = 1.0 / (1.0 + math.exp(-1.0))  # sigmoid(2.0*0.8 - 0.6) ~ 0.7311
+    assert abs(stats["s_prob"].pass_rate - 0.7) < 0.03
+    assert abs(stats["s_weigh"].pass_rate - expected_weigh) < 0.03
+    assert abs(stats["s_expr"].pass_rate - (0.7 * expected_weigh)) < 0.03
+
+    d = res.to_dict()
+    assert "sublemma_stats" in d
+    assert [s["name"] for s in d["sublemma_stats"]] == ["s_prob", "s_weigh", "s_expr"]
+    assert d["sublemma_stats"][0]["cites"] == ["C1"]
+
+    res_ov = evaluate_scenario(
+        prog, prog.scenarios[1], n_epistemic=30, n_aleatoric=250, seed=7,
+        compute_trajectory=False, compute_sensitivity=False
+    )
+    ov_prob = next(s for s in res_ov.sublemma_stats if s.name == "s_prob")
+    assert abs(ov_prob.pass_rate - 0.95) < 0.02
+
+
+def test_sublemma_crn_sensitivity():
+    """Uncertain sublemmas are included in CRN sensitivity; deterministically observed ones are excluded."""
+    src = """
+    domain SublemmaSens {
+      outcomes: [reversed, affirmed]
+      default_outcome: affirmed
+    }
+
+    sublemma prong_a {
+      prob: 0.5
+      n_cases: 100
+      cite: ["A"]
+    }
+    sublemma prong_b {
+      prob: 0.8
+      n_cases: 100
+      cite: ["B"]
+    }
+    sublemma prong_fixed {
+      prob: 0.5
+      n_cases: 100
+      cite: ["C"]
+    }
+
+    rule r {
+      when: prong_a and prong_b and prong_fixed
+      yields: reversed
+      cite: ["R"]
+    }
+
+    scenario "PartialObs" {
+      observe: { prong_fixed = true }
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(
+        prog, prog.scenarios[0], target_outcome="reversed",
+        n_epistemic=30, n_aleatoric=200, seed=13, compute_trajectory=False
+    )
+    sl_sens = {s.name: s for s in res.sensitivity if s.kind == "sublemma"}
+    assert "prong_a" in sl_sens
+    assert "prong_b" in sl_sens
+    assert "prong_fixed" not in sl_sens
+
+    # Flipping prong_a false -> true shifts P(reversed) from 0.0 to ~P(prong_b) = 0.8
+    assert sl_sens["prong_a"].low_prob == 0.0
+    assert abs(sl_sens["prong_a"].high_prob - 0.8) < 0.06
+    assert sl_sens["prong_a"].delta > 0.7
+
+    # Flipping prong_b false -> true shifts P(reversed) from 0.0 to ~P(prong_a) = 0.5
+    assert sl_sens["prong_b"].low_prob == 0.0
+    assert abs(sl_sens["prong_b"].high_prob - 0.5) < 0.06
+    assert sl_sens["prong_a"].delta > sl_sens["prong_b"].delta
+
+
+def test_jurisdiction_propagates_to_sublemma_stats_and_provenance():
+    src = """
+    domain JurProp {
+      outcomes: [reversed, affirmed]
+      default_outcome: affirmed
+      jurisdiction: "us.supreme"
+    }
+    sublemma sl_explicit {
+      jurisdiction: "us.fed.cir11"
+      prob: 1.0
+      n_cases: 100
+      cite: ["11th Cir."]
+    }
+    sublemma sl_inherited {
+      prob: 1.0
+      n_cases: 100
+      cite: ["SCOTUS"]
+    }
+    rule r {
+      jurisdiction: "us.const"
+      when: sl_explicit and sl_inherited
+      yields: reversed
+      cite: ["U.S. Const."]
+    }
+    """
+    prog = parse_lex(src)
+    res = evaluate_scenario(prog, n_epistemic=10, n_aleatoric=20, seed=1, compute_trajectory=False, compute_sensitivity=False)
+    sl_map = {s.name: s for s in res.sublemma_stats}
+    assert sl_map["sl_explicit"].jurisdiction == "us.fed.cir11"
+    assert sl_map["sl_inherited"].jurisdiction == "us.supreme"
+    assert res.provenance[0].jurisdiction == "us.const"
+    d = res.to_dict()
+    assert d["sublemma_stats"][0]["jurisdiction"] == "us.fed.cir11"
+    assert d["provenance"][0]["jurisdiction"] == "us.const"

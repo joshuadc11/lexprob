@@ -1,0 +1,64 @@
+name: LexProb Verification & Blueprint Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install LexProb and pytest
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+
+      - name: Run full test suite
+        run: pytest -v
+
+      - name: Compile, check, and audit Appellate Review domain
+        run: |
+          mkdir -p _ci_out
+          python -m lexprob.cli ingest examples/appellate_corpus -o _ci_out/appellate.lex --pack appellate
+          python -m lexprob.cli check _ci_out/appellate.lex
+          python -m lexprob.cli audit _ci_out/appellate.lex
+
+      - name: Build public formalization blueprint site
+        run: python -m lexprob.cli build-site -o _site
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-pages:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

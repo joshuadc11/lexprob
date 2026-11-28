@@ -1,0 +1,235 @@
+"""End-to-end CLI and interactive HTML report tests."""
+
+import json
+from pathlib import Path
+
+from lexprob.cli import main
+
+
+CORPUS_DIR = Path(__file__).resolve().parent.parent / "examples" / "appellate_corpus"
+
+
+def test_cli_domains_command(capsys):
+    rc = main(["domains"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "appellate" in out
+    assert "contracts" in out
+
+    rc = main(["domains", "--json"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    names = {d["name"] for d in data}
+    assert {"appellate", "contracts"}.issubset(names)
+
+
+def test_cli_ingest_check_run_report(tmp_path: Path, capsys):
+    lex_path = tmp_path / "compiled.lex"
+    rec_path = tmp_path / "records.json"
+    html_path = tmp_path / "report.html"
+
+    # 1. Ingest with explicit --pack appellate
+    rc = main([
+        "ingest", str(CORPUS_DIR),
+        "-o", str(lex_path),
+        "--pack", "appellate",
+        "--records-json", str(rec_path),
+    ])
+    assert rc == 0
+    assert lex_path.exists()
+    assert rec_path.exists()
+
+    # 2. Check
+    rc = main(["check", str(lex_path)])
+    assert rc == 0
+
+    # 3. Run (JSON output with sublemma_stats)
+    capsys.readouterr()
+    rc = main([
+        "run", str(lex_path),
+        "-s", "Unpreserved Error Under Plain-Error Review (Olano)",
+        "--epistemic", "15", "--aleatoric", "80", "--json",
+    ])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["domain_name"] == "AppellateReview"
+    assert abs(sum(o["mean"] for o in out["outcomes"]) - 1.0) < 1e-2
+    assert len(out["trajectory"]) == 2
+    assert len(out["sensitivity"]) > 0
+    assert len(out["sublemma_stats"]) >= 3
+
+    # 3b. Run (human-readable table output includes sublemma pass rates)
+    capsys.readouterr()
+    rc = main([
+        "run", str(lex_path),
+        "-s", "Unpreserved Error Under Plain-Error Review (Olano)",
+        "--epistemic", "15", "--aleatoric", "80",
+    ])
+    assert rc == 0
+    table_out = capsys.readouterr().out
+    assert "Formal Skeleton — Sublemma Pass Rates" in table_out
+    assert "error_is_plain" in table_out
+
+    # 4. Report (HTML with Sublemma Pass Rates section & sandbox sublemma support)
+    rc = main([
+        "report", str(lex_path),
+        "-o", str(html_path),
+        "-s", "Unpreserved Error Under Plain-Error Review (Olano)",
+        "--epistemic", "15", "--aleatoric", "80",
+    ])
+    assert rc == 0
+    html_text = html_path.read_text(encoding="utf-8")
+    assert "LexProb Probabilistic Legal Verification Report" in html_text
+    assert "Formal Skeleton &mdash; Sublemma Pass Rates" in html_text
+    assert "sublemmaOverride" in html_text
+    assert "runSandbox()" in html_text
+
+    # 5. Audit (table, markdown, and JSON)
+    capsys.readouterr()
+    rc = main(["audit", str(lex_path)])
+    assert rc == 0
+    audit_text = capsys.readouterr().out
+    assert "Doctrinal & Calibration Audit" in audit_text
+    assert "error_is_plain" in audit_text
+    assert "Probabilistic Sublemma" in audit_text
+
+    rc = main(["audit", str(lex_path), "--json"])
+    assert rc == 0
+    audit_json = json.loads(capsys.readouterr().out)
+    assert audit_json["verified"] is True
+    assert any(e["kind"] == "sublemma" and e["name"] == "error_is_plain" for e in audit_json["entries"])
+
+    rc = main(["audit", str(lex_path), "--markdown"])
+    assert rc == 0
+    audit_md = capsys.readouterr().out
+    assert "| Kind | Name | Jurisdiction | Rule Type / Layer |" in audit_md
+
+    # 5b. Audit flags ungrounded declarations clearly
+    ungrounded_lex = tmp_path / "ungrounded.lex"
+    ungrounded_lex.write_text(
+        'domain Toy { outcomes: [yes, no] default_outcome: no }\n'
+        'fact x: bool ~ bernoulli(0.5)\n'
+        'rule r1 { when: x yields: yes ungrounded: true }\n',
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+    rc = main(["audit", str(ungrounded_lex)])
+    assert rc == 0
+    ug_out = capsys.readouterr().out
+    assert "UNGROUNDED [!]" in ug_out
+
+
+def test_cli_build_site(tmp_path: Path, capsys):
+    site_dir = tmp_path / "site"
+    rc = main(["build-site", "-o", str(site_dir), "--epistemic", "10", "--aleatoric", "40"])
+    assert rc == 0
+
+    index_path = site_dir / "index.html"
+    assert index_path.exists()
+    assert (site_dir / "skill.md").exists()
+    assert (site_dir / "tasks.json").exists()
+    index_html = index_path.read_text(encoding="utf-8")
+    assert "Public Formalization Scoreboard" in index_html
+    assert "Donate an Agent to Formalize the Law" in index_html
+    assert "copyGlobalPrompt" in index_html
+    assert "skill.md" in index_html
+    assert "tasks.json" in index_html
+    assert "Jurisdictional Hierarchy Coverage" in index_html
+    assert "appellate.html" in index_html
+    assert "contracts.html" in index_html
+
+    app_page = site_dir / "appellate.html"
+    con_page = site_dir / "contracts.html"
+    assert app_page.exists()
+    assert con_page.exists()
+
+    app_html = app_page.read_text(encoding="utf-8")
+    assert "Doctrinal Dependency &amp; Jurisdiction Graph" in app_html
+    assert "Doctrinal &amp; Calibration Audit Table" in app_html
+    assert "selectGraphNode" in app_html
+    assert "runSandbox()" in app_html
+    assert "<svg" in app_html
+
+    # Also verify TASKS.json Donate-an-Agent queue rendering when present and resilience when absent
+    from lexprob.site import build_site
+
+    tasks_file = tmp_path / "TASKS.json"
+    tasks_file.write_text(
+        json.dumps([
+            {
+                "id": "torts-fl-negligence",
+                "domain": "Torts",
+                "jurisdiction": "us.fl.supreme",
+                "task_type": "skeleton",
+                "status": "open",
+                "target_n_cases": 25,
+                "primary_authorities": ["Fla. Stat. § 768.81"],
+                "verify_cmd": "python3 -m lexprob.cli check domains/torts_fl.lex",
+            }
+        ]),
+        encoding="utf-8",
+    )
+    site_with_tasks = tmp_path / "site_tasks"
+    build_site(site_with_tasks, epistemic=5, aleatoric=20, tasks_path=tasks_file)
+    idx_with = (site_with_tasks / "index.html").read_text(encoding="utf-8")
+    assert "Donate an Agent &mdash; Open Formalization Queue" in idx_with
+    assert "torts-fl-negligence" in idx_with
+    assert "CONTRIBUTING_AGENTS.md" in idx_with
+
+    site_no_tasks = tmp_path / "site_no_tasks"
+    build_site(site_no_tasks, epistemic=5, aleatoric=20, tasks_path=tmp_path / "MISSING.json")
+    idx_without = (site_no_tasks / "index.html").read_text(encoding="utf-8")
+    assert "Public Formalization Scoreboard" in idx_without
+    assert "Donate an Agent &mdash; Open Formalization Queue" not in idx_without
+
+
+def test_cli_ingest_opinions_only_and_contracts_pack(tmp_path: Path, capsys):
+    mixed_dir = tmp_path / "mixed"
+    mixed_dir.mkdir()
+    (mixed_dir / "c_556_0129-01_0.txt").write_text(
+        "Citation: Puckett v. United States, 556 U.S. 129 (2009)\n"
+        "Outcome: affirmed_forfeited\n"
+        "Justice Scalia delivered the opinion of the Court. The appellant did not object at trial "
+        "and fails plain-error review.\n",
+        encoding="utf-8",
+    )
+    (mixed_dir / "2008-1341.Pet.aa.txt").write_text(
+        "IN THE SUPREME COURT OF THE UNITED STATES\nBRIEF FOR THE PETITIONER\n",
+        encoding="utf-8",
+    )
+    (mixed_dir / "2008-0820.Resp.txt").write_text(
+        "OPINION BELOW\nThe opinion of the court of appeals is reported at 537 F.3d 876.\n",
+        encoding="utf-8",
+    )
+
+    out_lex = tmp_path / "opinions_only.lex"
+    out_rec = tmp_path / "opinions_only.json"
+    rc = main([
+        "ingest", str(mixed_dir),
+        "-o", str(out_lex),
+        "--pack", "appellate",
+        "--opinions-only",
+        "--records-json", str(out_rec),
+    ])
+    assert rc == 0
+    recs = json.loads(out_rec.read_text(encoding="utf-8"))
+    assert len(recs) == 1
+    assert recs[0]["source_file"] == "c_556_0129-01_0.txt"
+
+    # Contracts pack CLI ingestion + check + report
+    contracts_dir = tmp_path / "contracts"
+    contracts_dir.mkdir()
+    (contracts_dir / "c1.md").write_text(
+        "Citation: Lucy v. Zehmer\nOutcome: enforced\n"
+        "Signed written agreement with valid offer, acceptance, and consideration.\n",
+        encoding="utf-8",
+    )
+    contracts_lex = tmp_path / "contracts.lex"
+    contracts_html = tmp_path / "contracts.html"
+    rc = main(["ingest", str(contracts_dir), "-o", str(contracts_lex), "--pack", "contracts"])
+    assert rc == 0
+    rc = main(["check", str(contracts_lex)])
+    assert rc == 0
+    rc = main(["report", str(contracts_lex), "-o", str(contracts_html), "--epistemic", "10", "--aleatoric", "50"])
+    assert rc == 0
+    assert "Formal Skeleton &mdash; Sublemma Pass Rates" in contracts_html.read_text(encoding="utf-8")
