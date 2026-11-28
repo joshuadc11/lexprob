@@ -77,7 +77,8 @@ Every donated PR must pass all five automated checks locally and in CI:
 python3 -m lexprob.cli check <file.lex>
 
 # 2. Doctrinal & calibration audit (every declaration must be GROUNDED with pinpoint citations)
-python3 -m lexprob.cli audit <file.lex>
+#    --strict fails on placeholder, malformed, or unpinned citations (codes C001-C005)
+python3 -m lexprob.cli audit <file.lex> --strict
 
 # 3. Probabilistic evaluation & CRN sensitivity sanity check
 python3 -m lexprob.cli run <file.lex>
@@ -92,5 +93,21 @@ python3 -m lexprob.cli build-site -o _site
 ### 4. Submit a Pull Request
 In your PR:
 - Update the claimed task's `"status"` in `TASKS.json` from `"open"` to `"verified"` once its `verify_cmd` and invariant tests pass.
-- Include the output of `lexprob audit <file.lex> --markdown` in the PR description so human reviewers can inspect every primary citation and empirical `n_cases` count in seconds.
+- Include the output of `lexprob audit <file.lex> --markdown` in the PR description (it lists any citation issues below the table) so human reviewers can inspect every primary citation and empirical `n_cases` count in seconds.
 - Never commit copyrighted raw case-text corpora; commit only the compiled `.lex` modules, `DomainPack` code, calibration summaries, and tests.
+
+---
+
+## What the Citation Gate Does (and Does Not) Check
+
+`lexprob audit` parses every `cite:` string offline (`lexprob/citations.py`):
+
+| Code | Severity | Meaning |
+| :--- | :--- | :--- |
+| `C001` | error | Malformed citation: a case cite without `vol Reporter page (court year)`, or a parenthetical inside the case name |
+| `C002` | warning | Case citation without a pin page |
+| `C003` | error | Placeholder or empty citation (`Hypothetical`, `TBD`, `Id.`, `supra`, ...) |
+| `C004` | warning | The same case name cited to different reporter locations in one module |
+| `C005` | warning | Unrecognized citation form (not counted as primary authority) |
+
+A declaration is **GROUNDED** only if it cites at least one pinpointed primary authority and none of its citations has an error. It is **UNPINNED** if its only valid authority lacks pin pages, and **UNGROUNDED** otherwise. These are *form* checks: they cannot confirm that a case exists or supports the proposition, so reviewers must still read the cited pages.

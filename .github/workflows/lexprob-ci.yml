@@ -40,7 +40,15 @@ jobs:
           mkdir -p _ci_out
           python -m lexprob.cli ingest examples/appellate_corpus -o _ci_out/appellate.lex --pack appellate
           python -m lexprob.cli check _ci_out/appellate.lex
+          # Not --strict yet: examples/appellate_corpus/09_* carries a malformed citation (C001); see issue #3.
           python -m lexprob.cli audit _ci_out/appellate.lex
+
+      - name: Compile, check, and strictly audit Contract Formation domain
+        run: |
+          mkdir -p _ci_out
+          python -c 'from pathlib import Path; from lexprob.domains import get_domain_pack; Path("_ci_out/contracts.lex").write_text(get_domain_pack("contracts").compile_lex([]), encoding="utf-8")'
+          python -m lexprob.cli check _ci_out/contracts.lex
+          python -m lexprob.cli audit _ci_out/contracts.lex --strict
 
       - name: Build public formalization blueprint site
         run: python -m lexprob.cli build-site -o _site

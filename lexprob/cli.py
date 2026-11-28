@@ -142,7 +142,15 @@ def cmd_audit(args: argparse.Namespace) -> int:
     vr = verify_program(prog)
     rows = collect_audit_entries(prog)
     domain_name = prog.domain.name if prog.domain else "(unknown)"
-    ungrounded_names = [f"{r['kind']}:{r['name']}" for r in rows if not r["grounded"]]
+    ungrounded_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "UNGROUNDED"]
+    unpinned_names = [f"{r['kind']}:{r['name']}" for r in rows if r["status"] == "UNPINNED"]
+    issues = [dict(i, declaration=f"{r['kind']}:{r['name']}") for r in rows for i in r["cite_issues"]]
+    n_errors = sum(1 for i in issues if i["severity"] == "error")
+    n_warnings = len(issues) - n_errors
+    gate_ok = vr.ok and (
+        not args.strict or (not ungrounded_names and not unpinned_names and n_errors == 0)
+    )
+    rc = 0 if gate_ok else 1
 
     if args.json:
         print(
@@ -151,14 +159,21 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     "file": str(args.file),
                     "domain": domain_name,
                     "verified": vr.ok,
+                    "strict": bool(args.strict),
+                    "gate_ok": gate_ok,
                     "ungrounded_count": len(ungrounded_names),
                     "ungrounded_items": ungrounded_names,
+                    "unpinned_count": len(unpinned_names),
+                    "unpinned_items": unpinned_names,
+                    "citation_errors": n_errors,
+                    "citation_warnings": n_warnings,
+                    "citation_issues": issues,
                     "entries": rows,
                 },
                 indent=2,
             )
         )
-        return 0 if vr.ok else 1
+        return rc
 
     if args.markdown:
         print(f"## Doctrinal & Calibration Audit — `{domain_name}`\n")
@@ -167,15 +182,20 @@ def cmd_audit(args: argparse.Namespace) -> int:
         for r in rows:
             jur = f"`{r['jurisdiction']}`" if r["jurisdiction"] else "—"
             nc = f"`n={r['n_cases']}`" if r["n_cases"] is not None else "—"
-            status = "GROUNDED" if r["grounded"] else "**UNGROUNDED**"
+            status = r["status"] if r["grounded"] else f"**{r['status']}**"
             cite_str = "; ".join(r["cites"]) if r["cites"] else "*(none)*"
             print(f"| `{r['kind']}` | `{r['name']}` | {jur} | {r['layer']} | {nc} | {status} | {cite_str} |")
-        return 0 if vr.ok else 1
+        if issues:
+            print("\n**Citation issues**\n")
+            for i in issues:
+                print(f"- `{i['code']}` ({i['severity']}) `{i['declaration']}`: {i['message']} — {i['cite']}")
+        return rc
 
     print(f"\n=== Doctrinal & Calibration Audit :: {domain_name} ===")
     print(
         f"File: {args.file}  |  Static Verification: {'OK' if vr.ok else 'FAILED'}  |  "
-        f"Declarations: {len(rows)}  |  Ungrounded: {len(ungrounded_names)}\n"
+        f"Declarations: {len(rows)}  |  Ungrounded: {len(ungrounded_names)}  |  Unpinned: {len(unpinned_names)}  |  "
+        f"Citation issues: {n_errors} error(s), {n_warnings} warning(s)\n"
     )
     print(
         f"{'Kind':<9} {'Name':<30} {'Jurisdiction':<18} {'Type / Layer':<34} "
@@ -185,7 +205,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
     for r in rows:
         jur = r["jurisdiction"] or "-"
         nc = f"n={r['n_cases']}" if r["n_cases"] is not None else "-"
-        status = "GROUNDED" if r["grounded"] else "UNGROUNDED [!]"
+        status = r["status"] if r["grounded"] else f"{r['status']} [!]"
         cite_str = "; ".join(r["cites"][:3]) if r["cites"] else "(missing citation)"
         if len(r["cites"]) > 3:
             cite_str += f" (+{len(r['cites']) - 3} more)"
@@ -194,11 +214,21 @@ def cmd_audit(args: argparse.Namespace) -> int:
             f"{nc:<8} {status:<14} {cite_str}"
         )
 
+    if issues:
+        print("\nCitation issues:")
+        for i in issues:
+            print(f"  [{i['severity'].upper()} {i['code']}] {i['declaration']}: {i['message']}: {i['cite']!r}")
     if ungrounded_names:
-        print(f"\nWARNING: {len(ungrounded_names)} ungrounded item(s): {', '.join(ungrounded_names)}\n")
+        print(f"\nWARNING: {len(ungrounded_names)} ungrounded item(s): {', '.join(ungrounded_names)}")
+    if unpinned_names:
+        print(f"WARNING: {len(unpinned_names)} unpinned item(s): {', '.join(unpinned_names)}")
+    if not ungrounded_names and not unpinned_names and n_errors == 0:
+        print(f"\nAUDIT PASS: All {len(rows)} moves, sublemmas, and rules cite pinpointed primary legal authority.\n")
+    elif args.strict:
+        print("\nAUDIT FAILED (--strict): fix the ungrounded/unpinned declarations and citation errors above.\n")
     else:
-        print(f"\nAUDIT PASS: All {len(rows)} moves, sublemmas, and rules cite primary legal authority.\n")
-    return 0 if vr.ok else 1
+        print()
+    return rc
 
 
 def cmd_build_site(args: argparse.Namespace) -> int:
@@ -325,6 +355,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("file", help="Path to .lex program")
     p_audit.add_argument("--json", action="store_true", help="Emit JSON audit report")
     p_audit.add_argument("--markdown", action="store_true", help="Emit GitHub-flavored Markdown audit table")
+    p_audit.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero unless every declaration is GROUNDED (pinpointed) with no citation errors",
+    )
     p_audit.set_defaults(func=cmd_audit)
 
     p_run = sub.add_parser("run", help="Evaluate a scenario and output outcome probabilities")

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from lexprob.ast_nodes import BinaryExpr, Expr, IdentExpr, Program, UnaryExpr
+from lexprob.citations import GROUNDED, assess_declaration, consistency_issues
 from lexprob.domains import list_domain_packs
 from lexprob.engine import EvaluationResult, _topological_rules, evaluate_scenario
 from lexprob.ingest import ingest_corpus
@@ -80,10 +81,12 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
     """Build structured doctrinal & calibration audit rows for moves, sublemmas, and rules."""
     dom_jur = getattr(program.domain, "jurisdiction", "") if program.domain else ""
     rows: List[Dict[str, Any]] = []
+    all_checks: List[Any] = []
     for m in program.moves:
         cites = list(getattr(m, "cites", []) or [])
         jur = getattr(m, "jurisdiction", "") or dom_jur
-        ungrounded = bool(getattr(m, "ungrounded", False)) or not cites
+        status, checks = assess_declaration(cites, bool(getattr(m, "ungrounded", False)))
+        all_checks.extend(checks)
         rows.append(
             {
                 "kind": "move",
@@ -91,7 +94,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": "Formal Skeleton (Procedural Move)",
                 "n_cases": None,
-                "grounded": not ungrounded,
+                "grounded": status == GROUNDED,
+                "status": status,
+                "cite_issues": [i.to_dict() for c in checks for i in c.issues],
                 "cites": cites,
                 "description": m.description,
             }
@@ -108,7 +113,8 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
             n_cases = None
         cites = list(sl.cites or [])
         jur = getattr(sl, "jurisdiction", "") or dom_jur
-        ungrounded = bool(sl.ungrounded) or not cites
+        status, checks = assess_declaration(cites, bool(sl.ungrounded))
+        all_checks.extend(checks)
         rows.append(
             {
                 "kind": "sublemma",
@@ -116,7 +122,9 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": layer,
                 "n_cases": n_cases,
-                "grounded": not ungrounded,
+                "grounded": status == GROUNDED,
+                "status": status,
+                "cite_issues": [i.to_dict() for c in checks for i in c.issues],
                 "cites": cites,
                 "description": sl.description,
             }
@@ -133,7 +141,8 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
             n_cases = None
         cites = list(r.cites or [])
         jur = getattr(r, "jurisdiction", "") or dom_jur
-        ungrounded = bool(r.ungrounded) or not cites
+        status, checks = assess_declaration(cites, bool(r.ungrounded))
+        all_checks.extend(checks)
         rows.append(
             {
                 "kind": "rule",
@@ -141,11 +150,18 @@ def collect_audit_entries(program: Program) -> List[Dict[str, Any]]:
                 "jurisdiction": jur,
                 "layer": layer,
                 "n_cases": n_cases,
-                "grounded": not ungrounded,
+                "grounded": status == GROUNDED,
+                "status": status,
+                "cite_issues": [i.to_dict() for c in checks for i in c.issues],
                 "cites": cites,
                 "description": r.description,
             }
         )
+    # Module-level consistency: the same case cited to different reporter locations.
+    for issue in consistency_issues(all_checks):
+        for row in rows:
+            if issue.cite in row["cites"]:
+                row["cite_issues"].append(issue.to_dict())
     return rows
 
 
@@ -443,8 +459,13 @@ def _render_domain_page(
         status = (
             '<span class="pill pill-ok">GROUNDED</span>'
             if e["grounded"]
-            else '<span class="pill pill-warn">UNGROUNDED</span>'
+            else f'<span class="pill pill-warn">{html.escape(e.get("status", "UNGROUNDED"))}</span>'
         )
+        if e.get("cite_issues"):
+            status += "<br>" + "<br>".join(
+                f'<small title="{html.escape(i["message"])}">{html.escape(i["code"])}</small>'
+                for i in e["cite_issues"]
+            )
         cites = "<br>".join(html.escape(c) for c in e["cites"]) if e["cites"] else "<em>(missing)</em>"
         audit_rows_html.append(
             f"<tr id='audit-{html.escape(e['name'])}'>"
@@ -828,7 +849,7 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
 6. **Run the Zero-Trust Verification Gate**
    ```bash
    python3 -m lexprob.cli check <your_file.lex>
-   python3 -m lexprob.cli audit <your_file.lex>
+   python3 -m lexprob.cli audit <your_file.lex> --strict
    python3 -m pytest -v
    ```
    - Ensure **0 errors**, **0 E047 violations**, and **0 ungrounded declarations**.

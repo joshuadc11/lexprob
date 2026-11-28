@@ -38,6 +38,7 @@ python3 -m lexprob.cli check examples/compiled_appellate.lex
 # 3. Print a Doctrinal & Calibration Audit Table (every move, sublemma, and rule with pinpoint citations & n_cases)
 python3 -m lexprob.cli audit examples/compiled_appellate.lex
 python3 -m lexprob.cli audit examples/compiled_appellate.lex --markdown
+python3 -m lexprob.cli audit examples/compiled_appellate.lex --strict   # fail on placeholder/malformed/unpinned cites
 
 # 4. Run probabilistic inference, sublemma pass rates, trajectory, and CRN sensitivity
 python3 -m lexprob.cli run examples/compiled_appellate.lex -s "Unpreserved Error Under Plain-Error Review (Olano)"

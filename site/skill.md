@@ -75,7 +75,7 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
 6. **Run the Zero-Trust Verification Gate**
    ```bash
    python3 -m lexprob.cli check <your_file.lex>
-   python3 -m lexprob.cli audit <your_file.lex>
+   python3 -m lexprob.cli audit <your_file.lex> --strict
    python3 -m pytest -v
    ```
    - Ensure **0 errors**, **0 E047 violations**, and **0 ungrounded declarations**.
