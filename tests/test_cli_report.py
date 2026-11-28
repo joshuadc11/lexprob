@@ -137,11 +137,13 @@ def test_cli_build_site(tmp_path: Path, capsys):
     assert "Jurisdictional Hierarchy Coverage" in index_html
     assert "appellate.html" in index_html
     assert "contracts.html" in index_html
+    assert "torts.html" in index_html
 
     app_page = site_dir / "appellate.html"
     con_page = site_dir / "contracts.html"
     assert app_page.exists()
     assert con_page.exists()
+    assert (site_dir / "torts.html").exists()
 
     app_html = app_page.read_text(encoding="utf-8")
     assert "Doctrinal Dependency &amp; Jurisdiction Graph" in app_html

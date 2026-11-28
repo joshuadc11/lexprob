@@ -12,6 +12,7 @@ from lexprob.domains.base import (
     fit_logistic_weights,
 )
 from lexprob.domains.contracts import ContractsPack
+from lexprob.domains.torts import TortsPack
 
 _REGISTRY: Dict[str, DomainPack] = {}
 
@@ -41,11 +42,13 @@ def list_domain_packs() -> List[DomainPack]:
 # Register built-in domain packs
 register_domain_pack(AppellatePack())
 register_domain_pack(ContractsPack())
+register_domain_pack(TortsPack())
 
 __all__ = [
     "AppellatePack",
     "CaseRecord",
     "ContractsPack",
+    "TortsPack",
     "DomainPack",
     "_fit_beta_prior",
     "fit_logistic_weights",
