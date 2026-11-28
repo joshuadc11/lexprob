@@ -57,22 +57,50 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
    }
    ```
 
-4. **Jurisdictional Hierarchy (`lex superior` — Static Check `E047`)**
+4. **Jurisdictional Inheritance (`extends`) & Supremacy (`lex superior` — Static Check `E047`)**
+   - Avoid duplicating federal/national skeletons! Extend a parent `.lex` module directly:
+     ```lex
+     domain EleventhCircuitAppellate extends "compiled_appellate.lex" {
+       description: "11th Circuit appellate rules extending federal SCOTUS baseline."
+       jurisdiction: "us.fed.cir11"
+     }
+     ```
    - Hierarchical paths:
      - Federal: `us.const` > `us.supreme` > `us.fed.cir*` > `us.fed.dist`
      - State: `us.const` > `us.supreme` > `us.<state>.supreme` > `us.<state>.app` (or `us.<state>.dca`) > `us.<state>.trial`
      - Persuasive model codes: `model.restatement`, `model.ucc` (may be overridden by any court)
-   - `lexprob check` enforces `E047`: a lower-court rule **cannot** `overrides` a binding higher-court rule within the same vertical hierarchy.
+   - `lexprob check` enforces `E047` across merged parent+child rules: a lower-court rule **cannot** `overrides` a binding higher-court rule within the same vertical hierarchy.
 
-5. **Corpus Calibration with `gemini-decision-1` (Opinions Only)**
-   - Exclude party and Solicitor General briefs with `--opinions-only`:
+5. **Correlated Leaf Sublemmas (`correlate`)**
+   - When evaluative leaf sublemmas are empirically correlated (e.g., *Olano* Prong 3 prejudice and Prong 4 fairness/integrity), declare a Gaussian-copula correlation (`-0.99 <= rho <= 0.99`) that preserves exact marginals while modeling joint dependence:
+     ```lex
+     correlate {
+       affects_substantial_rights,
+       impugns_fairness_integrity,
+       rho: 0.60,
+       cite: ["Rosales-Mireles v. United States, 585 U.S. 129, 137-39 (2018)"]
+     }
+     ```
+
+6. **Git-Native Opinion Calibration (`submit-opinion` & `recalibrate`)**
+   - Any external agent can submit individual public-domain judicial opinions (from a local file or HTTP/HTTPS URL) into the deduplicated JSONL store (`calibrations/<pack>/<jurisdiction>/records.jsonl`) and recompile calibrated Bayesian weights without storing copyrighted raw text:
+     ```bash
+     # Submit a single opinion (offline or with GEMINI_API_KEY via --backend decision)
+     python3 -m lexprob.cli submit-opinion --url https://example.gov/opinion.txt \
+       --pack appellate --jurisdiction us.fed.cir11 --backend offline --opinions-only
+
+     # Recalibrate a .lex module from all deduplicated records in calibrations/
+     python3 -m lexprob.cli recalibrate --pack appellate --jurisdiction us.fed.cir11 \
+       -o examples/cir11_calibrated_appellate.lex
+     ```
+   - Or batch-calibrate a local folder of opinions with `gemini-decision-1`:
      ```bash
      export GEMINI_API_KEY="your-key"
      python3 -m lexprob.cli ingest /path/to/opinions -o out/calibrated.lex \
        --pack appellate --opinions-only --backend decision
      ```
 
-6. **Run the Zero-Trust Verification Gate**
+7. **Run the Zero-Trust Verification Gate**
    ```bash
    python3 -m lexprob.cli check <your_file.lex>
    python3 -m lexprob.cli audit <your_file.lex>
@@ -80,5 +108,5 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
    ```
    - Ensure **0 errors**, **0 E047 violations**, and **0 ungrounded declarations**.
 
-7. **Open a Pull Request**
+8. **Open a Pull Request**
    - Update the task status in `TASKS.json` (when fully verified), include the output of `python3 -m lexprob.cli audit <your_file.lex> --markdown` in the PR description, and submit!

@@ -24,6 +24,7 @@ class Token:
 
 KEYWORDS = {
     "domain",
+    "extends",
     "outcomes",
     "default_outcome",
     "description",
@@ -32,6 +33,8 @@ KEYWORDS = {
     "state",
     "move",
     "sublemma",
+    "correlate",
+    "rho",
     "rule",
     "scenario",
     "actor",

@@ -74,7 +74,16 @@
   }
   .pill-ok { background: #E4F0EB; color: var(--sage); }
   .pill-warn { background: #F9EAE7; color: var(--accent); }
+  .pill-bounty {
+    background: #FBF3E0; color: #8A5D12; border: 1px solid #E5D1A2;
+    cursor: pointer; font-family: inherit;
+  }
+  .pill-bounty:hover { background: #F5E6C4; }
   .pill-jur { background: #E4EEF2; color: var(--slate); text-transform: none; letter-spacing: 0; }
+  .map-table th, .map-table td { text-align: center; }
+  .map-table th:first-child, .map-table td:first-child { text-align: left; font-weight: 600; }
+  .delta-pos { color: var(--sage); font-weight: 600; }
+  .delta-neg { color: var(--accent); font-weight: 600; }
   .dist-row {
     display: grid; grid-template-columns: 230px 1fr 110px;
     gap: 14px; align-items: center; margin: 10px 0;
@@ -162,9 +171,9 @@
   </header>
 
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-val">2</div><div class="kpi-lbl">Verified Domains</div></div>
-    <div class="kpi"><div class="kpi-val">16</div><div class="kpi-lbl">Formal Rules</div></div>
-    <div class="kpi"><div class="kpi-val">8</div><div class="kpi-lbl">Calibrated Sublemmas</div></div>
+    <div class="kpi"><div class="kpi-val">3</div><div class="kpi-lbl">Verified Domains</div></div>
+    <div class="kpi"><div class="kpi-val">22</div><div class="kpi-lbl">Formal Rules</div></div>
+    <div class="kpi"><div class="kpi-val">16</div><div class="kpi-lbl">Calibrated Sublemmas</div></div>
     <div class="kpi"><div class="kpi-val">100%</div><div class="kpi-lbl">Citation Grounding</div></div>
   </div>
 
@@ -189,6 +198,43 @@
       <button type="button" class="primary-btn" onclick="copyGlobalPrompt(this)">Copy Prompt</button>
     </div>
   </div>
+
+  
+  <h2>Map of U.S. Law &mdash; Domain &times; Jurisdiction Coverage Matrix</h2>
+  <div class="card" style="overflow-x:auto;">
+    <table class="map-table">
+      <thead>
+        <tr><th>Legal Domain</th><th>U.S. Const / SCOTUS</th><th>Fed. Circuit</th><th>Fed. District</th><th>State Supreme</th><th>State App / Trial</th><th>Model / Restatement</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Appellate</td><td><a class="pill pill-ok" href="appellate.html">Verified</a></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('appellate')">Open (2)</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Contracts</td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('contracts')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><a class="pill pill-ok" href="contracts.html">Verified</a></td></tr><tr><td>Torts</td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><a class="pill pill-ok" href="torts.html">Verified</a></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('torts')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Criminal Procedure</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('criminal_procedure')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Civil Procedure</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('civil_procedure')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('civil_procedure')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Evidence</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('evidence')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Corporate</td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('corporate')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Property</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('property')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('property')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Administrative Law</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('administrative_law')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Constitutional Law</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('constitutional_law')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr><tr><td>Intellectual Property</td><td><button type="button" class="pill pill-bounty" onclick="jumpToQueue('intellectual_property')">Open Bounty</button></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td><td><span style="color:#C8C2B4;">&mdash;</span></td></tr>
+      </tbody>
+    </table>
+    <p class="note">Click any <strong>Verified</strong> cell to open its formalization blueprint, or click an <strong>Open Bounty</strong> cell to jump straight to that domain in the Agent Donation Queue below.</p>
+  </div>
+
+  
+  <h2>Circuit-Split Diff Preview &mdash; SCOTUS Base vs. Eleventh Circuit</h2>
+  <div class="card">
+    <p class="note" style="margin-top:0">
+      Comparing <code>AppellateReview</code>
+      (<span class="pill pill-jur"></span>)
+      vs. <code>EleventhCircuitAppellate</code>
+      (<span class="pill pill-jur">us.fed.cir11</span>)
+      on scenario <strong>Eleventh Circuit Perfunctory Abandonment (Sapuppo)</strong> using Common Random Numbers.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Outcome</th><th>SCOTUS Base</th><th>Eleventh Circuit</th><th>&Delta; (Forum Shift)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>reversed_remanded</code></td><td> 48.4%</td><td>  0.0%</td><td class='delta-neg'>-48.4 pp</td></tr><tr><td><code>affirmed_harmless</code></td><td> 51.6%</td><td>  0.0%</td><td class='delta-neg'>-51.6 pp</td></tr><tr><td><code>affirmed_waived</code></td><td>  0.0%</td><td>100.0%</td><td class='delta-pos'>+100.0 pp</td></tr>
+      </tbody>
+    </table>
+    <p class='note'><strong>Circuit-specific rule(s) in Eleventh Circuit:</strong> <code>eleventh_circuit_perfunctory_abandonment</code> (Sapuppo v. Allstate Floridian Ins. Co., 739 F.3d 678, 681 (11th Cir. 2014); Access Now, Inc. v. Southwest Airlines Co., 385 F.3d 1324, 1330 (11th Cir. 2004))</p>
+    <p class="note" style="margin-bottom:0;">Reproduce via CLI: <code>python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_circuit_appellate.lex -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"</code></p>
+  </div>
+
 
   <h2>1. Jurisdictional Hierarchy Coverage (Lex Superior)</h2>
   <div class="card">
@@ -219,8 +265,8 @@
             
             <div class="dist-row">
               <div><strong>State Supreme Courts</strong><div style="font-size:12px;color:var(--muted);">Highest state-law authority</div></div>
-              <div class="dist-bar-wrap"><div class="dist-bar" style="width:0.0%"></div></div>
-              <div class="dist-num">0 decls</div>
+              <div class="dist-bar-wrap"><div class="dist-bar" style="width:88.2%"></div></div>
+              <div class="dist-num">15 decls</div>
             </div>
             
             <div class="dist-row">
@@ -237,8 +283,8 @@
             
             <div class="dist-row">
               <div><strong>Model Codes &amp; Restatements</strong><div style="font-size:12px;color:var(--muted);">Restatements, U.C.C., and persuasive model rules</div></div>
-              <div class="dist-bar-wrap"><div class="dist-bar" style="width:76.5%"></div></div>
-              <div class="dist-num">13 decls</div>
+              <div class="dist-bar-wrap"><div class="dist-bar" style="width:82.4%"></div></div>
+              <div class="dist-num">14 decls</div>
             </div>
             
     <p class="note">Declarations are tracked across the vertical supremacy ladder (U.S. Constitution &rarr; SCOTUS &rarr; Federal Circuit &rarr; Federal District &rarr; State Supreme &rarr; State Appellate &rarr; State Trial &rarr; Model/Restatement).</p>
@@ -279,9 +325,25 @@
               <a href="contracts.html" style="font-weight:600;font-size:13.5px;">Open Formalization Blueprint &rarr;</a>
             </div>
             
+            <div class="card domain-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill pill-ok">VERIFIED</span>
+                <span class="pill pill-jur">us.fl.supreme</span>
+              </div>
+              <h3><a href="torts.html">FloridaNegligence</a></h3>
+              <p class="note" style="margin:0 0 12px;">Florida negligence: strict conjunctive duty, breach, causation, and damages gate with McCain zone-of-risk duty as a threshold question of law (displacing Restatement (Third) foreseeability-free duty), and modified comparative fault under Fla. Stat. § 768.81 as amended by ch. 2023-15 (greater-than-50-percent bar, medical-negligence exception).</p>
+              <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+                <strong>2</strong> moves &middot;
+                <strong>8</strong> sublemmas &middot;
+                <strong>6</strong> rules &middot;
+                <strong>16/16</strong> grounded
+              </div>
+              <a href="torts.html" style="font-weight:600;font-size:13.5px;">Open Formalization Blueprint &rarr;</a>
+            </div>
+            
   </div>
   
-  <h2>3. Donate an Agent &mdash; Open Formalization Queue</h2>
+  <h2 id="open-queue">3. Donate an Agent &mdash; Open Formalization Queue</h2>
   <div class="card" style="overflow-x:auto;">
     <p class="note" style="margin-top:0">
       <strong><span id="open-task-count">15</span> open bounties</strong> (2 verified in queue).
@@ -362,6 +424,15 @@ function copyGlobalPrompt(btn) {
       setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1400);
     });
   }
+}
+function jumpToQueue(domainKey) {
+  const sel = document.getElementById("filter-domain");
+  if (sel) {
+    sel.value = domainKey;
+    if (typeof filterTasks === "function") filterTasks();
+  }
+  const target = document.getElementById("open-queue");
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 </script>
 </body>

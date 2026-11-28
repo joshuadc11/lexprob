@@ -72,6 +72,7 @@ class DomainDecl:
     default_outcome: Optional[str] = None
     description: str = ""
     jurisdiction: str = ""
+    extends: Optional[str] = None
     span: Span = field(default_factory=lambda: Span(1, 1))
 
 
@@ -171,6 +172,15 @@ class ScenarioDecl:
 
 
 @dataclass
+class CorrelateDecl:
+    left: str
+    right: str
+    rho: float
+    cites: List[str] = field(default_factory=list)
+    span: Span = field(default_factory=lambda: Span(1, 1))
+
+
+@dataclass
 class Program:
     domain: Optional[DomainDecl] = None
     facts: List[FactDecl] = field(default_factory=list)
@@ -179,6 +189,7 @@ class Program:
     rules: List[RuleDecl] = field(default_factory=list)
     scenarios: List[ScenarioDecl] = field(default_factory=list)
     sublemmas: List[SublemmaDecl] = field(default_factory=list)
+    correlations: List[CorrelateDecl] = field(default_factory=list)
 
     def fact_map(self) -> Dict[str, FactDecl]:
         return {f.name: f for f in self.facts}

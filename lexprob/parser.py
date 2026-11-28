@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from lexprob.ast_nodes import (
     BinaryExpr,
+    CorrelateDecl,
     Distribution,
     DomainDecl,
     Expr,
@@ -74,6 +76,7 @@ class Parser:
             "priority",
             "expr",
             "jurisdiction",
+            "rho",
         }:
             return self.advance()
         raise ParseError(f"Expected identifier, got {tok.kind} ({tok.value!r})", tok.span)
@@ -94,6 +97,8 @@ class Parser:
                 prog.moves.append(self.parse_move())
             elif tok.kind == "SUBLEMMA":
                 prog.sublemmas.append(self.parse_sublemma())
+            elif tok.kind == "CORRELATE":
+                prog.correlations.append(self.parse_correlate())
             elif tok.kind == "RULE":
                 prog.rules.append(self.parse_rule())
             elif tok.kind == "SCENARIO":
@@ -111,6 +116,9 @@ class Parser:
     def parse_domain(self) -> DomainDecl:
         kw = self.expect("DOMAIN")
         name = self.expect_name().value
+        extends: Optional[str] = None
+        if self.match("EXTENDS"):
+            extends = self.expect("STRING").value
         self.expect("LBRACE")
         outcomes: List[str] = []
         default_outcome: Optional[str] = None
@@ -144,6 +152,7 @@ class Parser:
             default_outcome=default_outcome,
             description=description,
             jurisdiction=jurisdiction,
+            extends=extends,
             span=kw.span,
         )
 
@@ -321,6 +330,35 @@ class Parser:
             jurisdiction=jurisdiction,
             span=kw.span,
         )
+
+    def parse_correlate(self) -> CorrelateDecl:
+        kw = self.expect("CORRELATE")
+        self.expect("LBRACE")
+        names: List[str] = []
+        rho: Optional[float] = None
+        cites: List[str] = []
+        while self.peek().kind != "RBRACE":
+            tok = self.peek()
+            if tok.kind == "RHO":
+                self.advance()
+                self.expect("COLON")
+                rho = float(self.parse_signed_number())
+            elif tok.kind == "CITE":
+                self.advance()
+                self.expect("COLON")
+                cites.extend(self.parse_cite_list())
+            else:
+                names.append(self.expect_name().value)
+            self.match("COMMA", "SEMI")
+        self.expect("RBRACE")
+        if len(names) != 2:
+            raise ParseError(
+                f"correlate block requires exactly two sublemma names, got {len(names)}",
+                kw.span,
+            )
+        if rho is None:
+            raise ParseError("correlate block requires 'rho: <value>'", kw.span)
+        return CorrelateDecl(left=names[0], right=names[1], rho=rho, cites=cites, span=kw.span)
 
     def parse_rule(self) -> RuleDecl:
         kw = self.expect("RULE")
@@ -680,3 +718,87 @@ def parse_lex(source: str) -> Program:
     except LexError as exc:
         raise ParseError(exc.message, exc.span) from exc
     return Parser(tokens).parse_program()
+
+
+def _merge_programs(parent: Program, child: Program) -> Program:
+    """Merge an inherited parent Program with a child Program."""
+    parent_jur = parent.domain.jurisdiction if parent.domain else ""
+
+    # Stamp parent's domain jurisdiction onto parent declarations lacking explicit jurisdiction
+    # so child's domain jurisdiction does not overwrite parent's binding court level.
+    parent_moves = list(parent.moves)
+    parent_sublemmas = list(parent.sublemmas)
+    parent_rules = list(parent.rules)
+    if parent_jur:
+        for mv in parent_moves:
+            if not mv.jurisdiction:
+                mv.jurisdiction = parent_jur
+        for sl in parent_sublemmas:
+            if not sl.jurisdiction:
+                sl.jurisdiction = parent_jur
+        for r in parent_rules:
+            if not r.jurisdiction:
+                r.jurisdiction = parent_jur
+
+    merged_domain: Optional[DomainDecl] = None
+    if child.domain is not None and parent.domain is not None:
+        outcomes = list(parent.domain.outcomes)
+        for o in child.domain.outcomes:
+            if o not in outcomes:
+                outcomes.append(o)
+        merged_domain = DomainDecl(
+            name=child.domain.name,
+            outcomes=outcomes,
+            default_outcome=child.domain.default_outcome or parent.domain.default_outcome,
+            description=child.domain.description or parent.domain.description,
+            jurisdiction=child.domain.jurisdiction or parent.domain.jurisdiction,
+            extends=child.domain.extends,
+            span=child.domain.span,
+        )
+    else:
+        merged_domain = child.domain or parent.domain
+
+    # Scenarios: child replaces same-named parent scenario, else appends
+    scenarios = list(parent.scenarios)
+    scen_idx = {s.name: i for i, s in enumerate(scenarios)}
+    for sc in child.scenarios:
+        if sc.name in scen_idx:
+            scenarios[scen_idx[sc.name]] = sc
+        else:
+            scen_idx[sc.name] = len(scenarios)
+            scenarios.append(sc)
+
+    return Program(
+        domain=merged_domain,
+        facts=list(parent.facts) + list(child.facts),
+        states=list(parent.states) + list(child.states),
+        moves=parent_moves + list(child.moves),
+        rules=parent_rules + list(child.rules),
+        scenarios=scenarios,
+        sublemmas=parent_sublemmas + list(child.sublemmas),
+        correlations=list(parent.correlations) + list(child.correlations),
+    )
+
+
+def load_lex_file(path: Union[str, Path], _seen: Optional[Set[Path]] = None) -> Program:
+    """Load a .lex file, recursively resolving any `extends` parent declarations."""
+    resolved = Path(path).resolve()
+    seen = set(_seen) if _seen is not None else set()
+    if resolved in seen:
+        raise ParseError(f"Circular extends chain detected involving '{resolved}'", Span(1, 1))
+    seen.add(resolved)
+
+    source = resolved.read_text(encoding="utf-8")
+    prog = parse_lex(source)
+
+    if prog.domain is not None and prog.domain.extends:
+        parent_path = (resolved.parent / prog.domain.extends).resolve()
+        if not parent_path.exists():
+            raise ParseError(
+                f"Extended file '{prog.domain.extends}' not found (resolved to '{parent_path}')",
+                prog.domain.span,
+            )
+        parent_prog = load_lex_file(parent_path, _seen=seen)
+        return _merge_programs(parent_prog, prog)
+
+    return prog

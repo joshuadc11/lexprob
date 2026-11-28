@@ -131,7 +131,9 @@ def test_cli_build_site(tmp_path: Path, capsys):
     index_html = index_path.read_text(encoding="utf-8")
     assert "Public Formalization Scoreboard" in index_html
     assert "Donate an Agent to Formalize the Law" in index_html
+    assert "Map of U.S. Law" in index_html
     assert "copyGlobalPrompt" in index_html
+    assert "jumpToQueue" in index_html
     assert "skill.md" in index_html
     assert "tasks.json" in index_html
     assert "Jurisdictional Hierarchy Coverage" in index_html
@@ -181,6 +183,150 @@ def test_cli_build_site(tmp_path: Path, capsys):
     idx_without = (site_no_tasks / "index.html").read_text(encoding="utf-8")
     assert "Public Formalization Scoreboard" in idx_without
     assert "Donate an Agent &mdash; Open Formalization Queue" not in idx_without
+
+    skill_md = (site_dir / "skill.md").read_text(encoding="utf-8")
+    assert "extends" in skill_md
+    assert "correlate" in skill_md
+
+
+def test_cli_extends_across_commands(tmp_path: Path, capsys):
+    parent = tmp_path / "parent.lex"
+    parent.write_text(
+        'domain BaseAppellate {\n'
+        '  jurisdiction: "us.supreme"\n'
+        '  outcomes: [reversed, affirmed]\n'
+        '  default_outcome: affirmed\n'
+        '}\n'
+        'fact err: bool ~ bernoulli(0.8)\n'
+        'state abandoned: bool = false\n'
+        'sublemma is_plain { prob: 0.7 n_cases: 10 cite: ["Olano"] }\n'
+        'rule base_rev {\n'
+        '  jurisdiction: "us.supreme"\n'
+        '  when: err and not abandoned and is_plain\n'
+        '  yields: reversed\n'
+        '  cite: ["Fed. R. Crim. P. 52(b)"]\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    child = tmp_path / "child_cir11.lex"
+    child.write_text(
+        'domain Cir11Appellate extends "parent.lex" {\n'
+        '  jurisdiction: "us.fed.cir11"\n'
+        '}\n'
+        'move perfunctory_mention {\n'
+        '  actor: appellant\n'
+        '  jurisdiction: "us.fed.cir11"\n'
+        '  sets: { abandoned = true }\n'
+        '  cite: ["Sapuppo v. Allstate, 739 F.3d 678, 681 (11th Cir. 2014)"]\n'
+        '}\n'
+        'scenario "11th Cir Abandonment" {\n'
+        '  moves: [perfunctory_mention]\n'
+        '  observe: { err = true }\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    assert main(["check", str(child)]) == 0
+    assert main(["audit", str(child)]) == 0
+    capsys.readouterr()
+    assert main(["run", str(child), "--epistemic", "10", "--aleatoric", "40", "--json"]) == 0
+    run_out = json.loads(capsys.readouterr().out)
+    assert run_out["domain_name"] == "Cir11Appellate"
+    p_aff = next(o["mean"] for o in run_out["outcomes"] if o["outcome"] == "affirmed")
+    assert p_aff == 1.0
+
+    rep_html = tmp_path / "child_report.html"
+    assert main(["report", str(child), "-o", str(rep_html), "--epistemic", "10", "--aleatoric", "40"]) == 0
+    assert "Cir11Appellate" in rep_html.read_text(encoding="utf-8")
+
+    ext_site = tmp_path / "ext_site"
+    assert main(["build-site", str(child), "-o", str(ext_site), "--epistemic", "5", "--aleatoric", "20"]) == 0
+    assert (ext_site / "cir11appellate.html").exists()
+
+    # Also test `lexprob diff` across parent vs child (text and JSON)
+    capsys.readouterr()
+    assert main(["diff", str(parent), str(child), "-s", "11th Cir Abandonment", "--epistemic", "10", "--aleatoric", "40", "--json"]) == 0
+    diff_out = json.loads(capsys.readouterr().out)
+    assert diff_out["domain_a"] == "BaseAppellate"
+    assert diff_out["domain_b"] == "Cir11Appellate"
+    assert "perfunctory_mention" in str(diff_out["only_in_b"])
+
+    assert main(["diff", str(parent), str(child), "-s", "11th Cir Abandonment", "--epistemic", "10", "--aleatoric", "40"]) == 0
+    diff_txt = capsys.readouterr().out
+    assert "BaseAppellate" in diff_txt and "Cir11Appellate" in diff_txt
+
+
+def test_cli_submit_opinion_and_recalibrate(tmp_path: Path, capsys):
+    cal_dir = tmp_path / "calibrations"
+    op1 = tmp_path / "op1.txt"
+    op1.write_text(
+        "Citation: United States v. SampleOne, 100 F.4th 1 (11th Cir. 2024)\n"
+        "Outcome: affirmed_forfeited\n\n"
+        "Chief Judge Pryor delivered the opinion of the Court. The appellant did not object at trial "
+        "and fails plain-error review.\n",
+        encoding="utf-8",
+    )
+    op2 = tmp_path / "op2.txt"
+    op2.write_text(
+        "Citation: United States v. SampleTwo, 101 F.4th 50 (11th Cir. 2024)\n"
+        "Outcome: reversed_remanded\n\n"
+        "Judge Rosenbaum delivered the opinion of the Court. The appellant lodged a timely objection "
+        "to the constitutional error, and prejudice was substantial. Reversed and remanded.\n",
+        encoding="utf-8",
+    )
+
+    # First submission adds 1 record
+    capsys.readouterr()
+    rc = main([
+        "submit-opinion",
+        "--file", str(op1),
+        "--pack", "appellate",
+        "--jurisdiction", "us.fed.cir11",
+        "--backend", "offline",
+        "--calibrations-dir", str(cal_dir),
+        "--opinions-only",
+    ])
+    assert rc == 0
+    assert "added=1, skipped_dupes=0" in capsys.readouterr().out
+
+    # Re-submitting identical file deduplicates cleanly
+    rc = main([
+        "submit-opinion",
+        "--file", str(op1),
+        "--pack", "appellate",
+        "--jurisdiction", "us.fed.cir11",
+        "--backend", "offline",
+        "--calibrations-dir", str(cal_dir),
+    ])
+    assert rc == 0
+    assert "added=0, skipped_dupes=1" in capsys.readouterr().out
+
+    # Second distinct opinion adds 1 more record
+    rc = main([
+        "submit-opinion",
+        "--file", str(op2),
+        "--pack", "appellate",
+        "--jurisdiction", "us.fed.cir11",
+        "--backend", "offline",
+        "--calibrations-dir", str(cal_dir),
+    ])
+    assert rc == 0
+    assert "added=1, skipped_dupes=0" in capsys.readouterr().out
+
+    # Recalibrate from JSONL store into a verified .lex file
+    recal_lex = tmp_path / "recalibrated_cir11.lex"
+    rc = main([
+        "recalibrate",
+        "--pack", "appellate",
+        "--jurisdiction", "us.fed.cir11",
+        "--calibrations-dir", str(cal_dir),
+        "-o", str(recal_lex),
+    ])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Recalibrated 2 deduplicated records" in out
+    assert "Static verification: OK" in out
+    assert recal_lex.exists()
+    assert main(["check", str(recal_lex)]) == 0
 
 
 def test_cli_ingest_opinions_only_and_contracts_pack(tmp_path: Path, capsys):

@@ -2,7 +2,7 @@
 
 import pytest
 
-from lexprob.parser import ParseError, parse_lex
+from lexprob.parser import ParseError, load_lex_file, parse_lex
 from lexprob.verifier import verify_program
 
 
@@ -373,3 +373,124 @@ def test_jurisdiction_lex_superior_e047():
     assert prog_good.sublemmas[0].jurisdiction == "us.fl.dca"
     vr_good = verify_program(prog_good)
     assert vr_good.ok, [str(d) for d in vr_good.diagnostics]
+
+
+def test_extends_merge_cycle_and_cross_file_e047(tmp_path):
+    base = tmp_path / "base.lex"
+    base.write_text(
+        """
+        domain BaseAppellate {
+          description: "SCOTUS base"
+          jurisdiction: "us.supreme"
+          outcomes: [reversed, affirmed]
+          default_outcome: affirmed
+        }
+        fact err: bool ~ bernoulli(0.8)
+        state waived: bool = false
+        sublemma plain { prob: 0.6 n_cases: 10 cite: ["Olano"] }
+        rule scotus_reversal {
+          when: err and not waived and plain
+          yields: reversed
+          cite: ["Olano"]
+        }
+        scenario "Shared" { observe: { err = true } }
+        """,
+        encoding="utf-8",
+    )
+
+    child = tmp_path / "cir11.lex"
+    child.write_text(
+        """
+        domain EleventhCircuit extends "base.lex" {
+          description: "11th Cir overlay"
+          jurisdiction: "us.fed.cir11"
+          outcomes: [abandoned]
+        }
+        move perfunctory_mention {
+          jurisdiction: "us.fed.cir11"
+          sets: { waived = true }
+          cite: ["Sapuppo, 739 F.3d 678"]
+        }
+        rule cir11_abandonment {
+          jurisdiction: "us.fed.cir11"
+          when: waived
+          priority: 20
+          yields: abandoned
+          cite: ["Sapuppo, 739 F.3d 678"]
+        }
+        scenario "Shared" { observe: { err = false } }
+        scenario "Cir11Only" { moves: [perfunctory_mention] }
+        """,
+        encoding="utf-8",
+    )
+
+    merged = load_lex_file(child)
+    assert merged.domain is not None
+    assert merged.domain.name == "EleventhCircuit"
+    assert merged.domain.jurisdiction == "us.fed.cir11"
+    assert merged.domain.outcomes == ["reversed", "affirmed", "abandoned"]
+    assert merged.domain.default_outcome == "affirmed"
+    assert len(merged.moves) == 1
+    assert len(merged.rules) == 2
+    assert len(merged.scenarios) == 2
+    shared = next(s for s in merged.scenarios if s.name == "Shared")
+    assert shared.observations[0].value is False
+    vr = verify_program(merged)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+
+    # Illegal cross-file override: child us.fed.cir11 overriding parent us.supreme rule -> E047
+    illegal_child = tmp_path / "illegal_cir11.lex"
+    illegal_child.write_text(
+        """
+        domain IllegalCir11 extends "base.lex" {
+          jurisdiction: "us.fed.cir11"
+        }
+        rule bad_override overrides scotus_reversal {
+          when: err
+          yields: affirmed
+          cite: ["11th Cir."]
+        }
+        """,
+        encoding="utf-8",
+    )
+    vr_bad = verify_program(load_lex_file(illegal_child))
+    assert not vr_bad.ok
+    assert any(d.code == "E047" for d in vr_bad.errors)
+
+    # Circular extends chain raises ParseError
+    cyc_a = tmp_path / "cyc_a.lex"
+    cyc_b = tmp_path / "cyc_b.lex"
+    cyc_a.write_text('domain A extends "cyc_b.lex" { outcomes: [x] }', encoding="utf-8")
+    cyc_b.write_text('domain B extends "cyc_a.lex" { outcomes: [x] }', encoding="utf-8")
+    with pytest.raises(ParseError, match="Circular extends"):
+        load_lex_file(cyc_a)
+
+
+def test_correlate_parsing_and_verification_errors():
+    valid_src = """
+    domain CorrValid { outcomes: [win, lose] default_outcome: lose }
+    sublemma a { prob: 0.5 cite: ["C1"] }
+    sublemma b { prob: 0.5 cite: ["C2"] }
+    correlate { a, b, rho: 0.60, cite: ["Rosales-Mireles v. United States, 585 U.S. 129 (2018)"] }
+    rule r { when: a and b yields: win cite: ["R1"] }
+    """
+    prog = parse_lex(valid_src)
+    assert len(prog.correlations) == 1
+    assert prog.correlations[0].left == "a"
+    assert prog.correlations[0].right == "b"
+    assert prog.correlations[0].rho == 0.60
+    vr = verify_program(prog)
+    assert vr.ok, [str(d) for d in vr.diagnostics]
+
+    bad_src = """
+    domain CorrBad { outcomes: [win, lose] default_outcome: lose }
+    sublemma a { prob: 0.5 cite: ["C1"] }
+    correlate { a, missing_sl, rho: 1.2 }
+    correlate { a, a, rho: 0.5 }
+    rule r { when: a yields: win cite: ["R1"] }
+    """
+    vr_bad = verify_program(parse_lex(bad_src))
+    assert not vr_bad.ok
+    ecodes = {d.code for d in vr_bad.errors}
+    assert "E062" in ecodes
+    assert "E063" in ecodes

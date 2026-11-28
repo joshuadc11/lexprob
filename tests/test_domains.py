@@ -252,6 +252,14 @@ def test_appellate_compiled_lex_verifies_and_enforces_conjunctive_invariants():
     assert "\\u00a7" not in lex_src
     assert "28 U.S.C. § 2111" in lex_src
 
+    # Verify Gaussian-copula leaf correlation (Rosales-Mireles) is emitted and parsed
+    assert len(prog.correlations) == 1
+    corr = prog.correlations[0]
+    assert corr.left == "affects_substantial_rights"
+    assert corr.right == "impugns_fairness_integrity"
+    assert corr.rho == pytest.approx(0.60)
+    assert any("Rosales-Mireles" in c for c in corr.cites)
+
     # Auditability: every domain, move, sublemma, and rule has jurisdiction, pinpoint citations, and crisp description
     assert prog.domain is not None and prog.domain.jurisdiction.strip()
     for m in prog.moves:
@@ -396,5 +404,31 @@ def test_tasks_json_and_contributing_agents_protocol():
     assert {"appellate", "contracts"}.issubset(verified_domains)
     open_tasks = [t for t in tasks if t["status"] == "open"]
     assert len(open_tasks) >= 8
+
+
+def test_eleventh_circuit_extends_loads_verifies_and_evaluates():
+    from lexprob.engine import evaluate_scenario
+    from lexprob.parser import load_lex_file
+    from lexprob.verifier import verify_program
+
+    cir11_path = Path(__file__).resolve().parent.parent / "examples" / "eleventh_circuit_appellate.lex"
+    assert cir11_path.is_file()
+
+    prog = load_lex_file(cir11_path)
+    assert prog.domain is not None
+    assert prog.domain.name == "EleventhCircuitAppellate"
+    assert prog.domain.jurisdiction == "us.fed.cir11"
+    assert "abandon_by_perfunctory_mention" in prog.move_map()
+    assert "timely_objection" in prog.move_map()  # inherited from compiled_appellate.lex
+
+    vr = verify_program(prog)
+    assert vr.ok, [str(e) for e in vr.errors]
+    assert not vr.warnings, [str(w) for w in vr.warnings]
+
+    smap = prog.scenario_map()
+    res = evaluate_scenario(prog, smap["Eleventh Circuit Perfunctory Abandonment (Sapuppo)"], seed=42)
+    p_waived = next(o for o in res.outcomes if o.outcome == "affirmed_waived").mean
+    assert p_waived == 1.0
+
 
 

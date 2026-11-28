@@ -8,10 +8,24 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lexprob.domains import list_domain_packs
+from lexprob.calibration_store import (
+    compute_text_sha256,
+    fetch_opinion_from_url,
+    load_calibrations,
+    save_calibration_records,
+)
+from lexprob.diff import diff_programs, format_diff_text
+from lexprob.domains import get_domain_pack, list_domain_packs
 from lexprob.engine import EvaluationResult, evaluate_scenario
-from lexprob.ingest import ingest_corpus
-from lexprob.parser import ParseError, parse_lex
+from lexprob.ingest import (
+    GeminiDecisionExtractor,
+    LLMExtractor,
+    OfflineDomainExtractor,
+    ingest_corpus,
+    is_judicial_opinion,
+    load_document_text,
+)
+from lexprob.parser import ParseError, load_lex_file, parse_lex
 from lexprob.report import render_html_report
 from lexprob.site import build_site, collect_audit_entries
 from lexprob.verifier import verify_program
@@ -110,9 +124,8 @@ def cmd_domains(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    source = Path(args.file).read_text(encoding="utf-8")
     try:
-        prog = parse_lex(source)
+        prog = load_lex_file(Path(args.file))
     except ParseError as exc:
         print(f"PARSE ERROR: {exc}", file=sys.stderr)
         return 1
@@ -133,9 +146,8 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_audit(args: argparse.Namespace) -> int:
-    source = Path(args.file).read_text(encoding="utf-8")
     try:
-        prog = parse_lex(source)
+        prog = load_lex_file(Path(args.file))
     except ParseError as exc:
         print(f"PARSE ERROR: {exc}", file=sys.stderr)
         return 1
@@ -219,9 +231,112 @@ def cmd_build_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    prog_a = load_lex_file(Path(args.file_a))
+    prog_b = load_lex_file(Path(args.file_b))
+    obs = _parse_override_kv(args.observe or [])
+    moves: Optional[List[str]] = args.moves.split(",") if args.moves else None
+    result = diff_programs(
+        prog_a,
+        prog_b,
+        scenario_name=args.scenario,
+        observations=obs or None,
+        moves=moves,
+        n_epistemic=args.epistemic,
+        n_aleatoric=args.aleatoric,
+        seed=args.seed,
+    )
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2))
+    else:
+        print(format_diff_text(result))
+    return 0
+
+
+def _make_extractor(backend: str, pack: str):
+    domain_pack = get_domain_pack(pack)
+    if backend == "offline":
+        return OfflineDomainExtractor(pack=domain_pack)
+    if backend == "decision":
+        return GeminiDecisionExtractor(pack=domain_pack)
+    if backend == "auto":
+        import os
+
+        if os.environ.get("GEMINI_API_KEY"):
+            return GeminiDecisionExtractor(pack=domain_pack)
+        return LLMExtractor(provider="auto", pack=domain_pack)
+    if backend in ("gemini", "openai"):
+        return LLMExtractor(provider=backend, pack=domain_pack)
+    raise ValueError(f"Unknown backend: {backend}")
+
+
+def cmd_submit_opinion(args: argparse.Namespace) -> int:
+    extractor = _make_extractor(args.backend, args.pack)
+    source_urls: Dict[str, str] = {}
+    hashes: Dict[str, str] = {}
+
+    if args.url:
+        text, sha = fetch_opinion_from_url(args.url)
+        source_name = Path(args.url.split("?")[0]).name or "opinion_from_url.txt"
+        source_url = args.url
+    else:
+        file_path = Path(args.file)
+        text = load_document_text(file_path)
+        sha = compute_text_sha256(text)
+        source_name = file_path.name
+        source_url = ""
+
+    if args.opinions_only and not is_judicial_opinion(text, source_name):
+        print(f"SKIPPED: {source_name} does not look like a judicial opinion (--opinions-only).", file=sys.stderr)
+        return 1
+
+    rec = extractor.extract(text, source_name)
+    hashes[rec.case_id] = sha
+    if source_url:
+        source_urls[rec.case_id] = source_url
+
+    out_path, added, skipped = save_calibration_records(
+        Path(args.calibrations_dir),
+        args.pack,
+        args.jurisdiction,
+        [rec],
+        source_urls=source_urls or None,
+        hashes=hashes,
+        extractor=args.backend,
+    )
+    print(
+        f"Submitted {rec.citation} ({rec.outcome}, sha256={sha[:12]}...) -> {out_path} "
+        f"[added={added}, skipped_dupes={skipped}]"
+    )
+    return 0
+
+
+def cmd_recalibrate(args: argparse.Namespace) -> int:
+    cal_dir = Path(args.calibrations_dir)
+    records = load_calibrations(cal_dir, args.pack, jurisdiction=args.jurisdiction)
+    if not records:
+        print(
+            f"No calibration records found for pack={args.pack!r} "
+            f"(jurisdiction={args.jurisdiction!r}) in {cal_dir}",
+            file=sys.stderr,
+        )
+        return 1
+    domain_pack = get_domain_pack(args.pack)
+    lex_source = domain_pack.compile_lex(records, domain_name=args.domain)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(lex_source, encoding="utf-8")
+
+    prog = parse_lex(lex_source)
+    vr = verify_program(prog)
+    jur_note = f" [{args.jurisdiction}]" if args.jurisdiction else ""
+    print(f"Recalibrated {len(records)} deduplicated records for pack={args.pack}{jur_note} -> {out_path}")
+    print(f"Static verification: {'OK' if vr.ok else 'FAILED'} ({len(vr.errors)} errors, {len(vr.warnings)} warnings)")
+    return 0 if vr.ok else 1
+
+
 def cmd_run(args: argparse.Namespace) -> int:
-    source = Path(args.file).read_text(encoding="utf-8")
-    prog = parse_lex(source)
+    prog = load_lex_file(Path(args.file))
     scenario = None
     if args.scenario:
         smap = prog.scenario_map()
@@ -283,8 +398,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    source = Path(args.file).read_text(encoding="utf-8")
-    prog = parse_lex(source)
+    prog = load_lex_file(Path(args.file))
     scenario = None
     if args.scenario:
         scenario = prog.scenario_map()[args.scenario]
@@ -379,6 +493,46 @@ def build_parser() -> argparse.ArgumentParser:
     p_site.add_argument("--aleatoric", type=int, default=80)
     p_site.add_argument("--seed", type=int, default=42)
     p_site.set_defaults(func=cmd_build_site)
+
+    p_diff = sub.add_parser(
+        "diff",
+        help="Compare two .lex jurisdictions (structural rule diff + CRN outcome probability delta)",
+    )
+    p_diff.add_argument("file_a", help="Baseline .lex program")
+    p_diff.add_argument("file_b", help="Comparison .lex program (e.g. circuit or state override)")
+    p_diff.add_argument("-s", "--scenario", help="Named scenario to compare")
+    p_diff.add_argument("-o", "--observe", action="append", help="Fact/sublemma override key=value (repeatable)")
+    p_diff.add_argument("-m", "--moves", help="Comma-separated move sequence")
+    p_diff.add_argument("--epistemic", type=int, default=30)
+    p_diff.add_argument("--aleatoric", type=int, default=150)
+    p_diff.add_argument("--seed", type=int, default=42)
+    p_diff.add_argument("--json", action="store_true", help="Emit JSON diff report")
+    p_diff.set_defaults(func=cmd_diff)
+
+    p_sub = sub.add_parser(
+        "submit-opinion",
+        help="Extract a single judicial opinion (file or URL) and append deduplicated calibration record to JSONL",
+    )
+    src_grp = p_sub.add_mutually_exclusive_group(required=True)
+    src_grp.add_argument("--file", help="Path to local judicial opinion (.txt/.md/.pdf)")
+    src_grp.add_argument("--url", help="Public HTTP/HTTPS URL of a judicial opinion")
+    p_sub.add_argument("--pack", "--domain-pack", dest="pack", default="appellate", help="Registered domain pack")
+    p_sub.add_argument("--jurisdiction", required=True, help="Hierarchical jurisdiction path (e.g. us.fed.cir11)")
+    p_sub.add_argument("--backend", choices=["offline", "decision", "auto", "gemini", "openai"], default="offline")
+    p_sub.add_argument("--calibrations-dir", default="calibrations", help="Root calibrations directory")
+    p_sub.add_argument("--opinions-only", action="store_true", help="Reject party/SG briefs before extracting")
+    p_sub.set_defaults(func=cmd_submit_opinion)
+
+    p_rec = sub.add_parser(
+        "recalibrate",
+        help="Recompile Bayesian weights & n_cases for a domain pack from stored JSONL calibration records",
+    )
+    p_rec.add_argument("--pack", "--domain-pack", dest="pack", default="appellate", help="Registered domain pack")
+    p_rec.add_argument("--jurisdiction", default=None, help="Optional jurisdiction filter (e.g. us.fed.cir11)")
+    p_rec.add_argument("--calibrations-dir", default="calibrations", help="Root calibrations directory")
+    p_rec.add_argument("--domain", default=None, help="Optional domain name override")
+    p_rec.add_argument("-o", "--output", required=True, help="Output recalibrated .lex file path")
+    p_rec.set_defaults(func=cmd_recalibrate)
 
     return p
 

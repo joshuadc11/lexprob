@@ -10,8 +10,10 @@ Rather than either collapsing legal doctrine into an opaque black-box regression
    - Exact Boolean conjunctions (e.g., all four *Olano* plain-error prongs, or *offer ∧ acceptance ∧ consideration* in contract formation) with zero compensatory leakage.
    - Ordered stateful procedural/transactional moves (`timely_objection`, `affirmatively_consent`, `ratify_after_discovery`).
    - Defeasible `overrides` hierarchies (e.g., jurisdictional dismissal > waiver > structural error > harmless/plain error).
-2. **Probabilistic Sublemmas (`sublemma`) & Exogenous Facts (`fact`)**
+2. **Probabilistic Sublemmas (`sublemma`), Correlations (`correlate`) & Exogenous Facts (`fact`)**
    - Open-textured evaluative leaf predicates (`error_is_plain`, `affects_substantial_rights`, `impugns_fairness_integrity`, `valid_consideration`) calibrated from real case corpora via MAP logistic regression or Beta priors with explicit `n_cases` epistemic credible intervals and verbatim citations.
+   - Gaussian-copula leaf correlations (`correlate { sublemma_a, sublemma_b, rho: 0.60, cite: [...] }`) preserving exact marginals while modeling joint dependence across prongs.
+   - Jurisdictional inheritance (`domain EleventhCircuitAppellate extends "compiled_appellate.lex" { jurisdiction: "us.fed.cir11" }`) with static vertical supremacy (`E047` *lex superior*) verification across merged parent and child modules.
    - Common Random Numbers (CRN) counterfactual sensitivity analysis over facts, sublemmas, and moves.
 
 ## Registered Domain Packs
@@ -75,6 +77,29 @@ For arbitrary real-world legal opinions and PDFs, use `--backend decision` (powe
 export GEMINI_API_KEY="your-key"
 python3 -m lexprob.cli ingest data/scotus_appellate_slice -o out/scotus_decision.lex \
   --pack appellate --opinions-only --backend decision
+```
+
+## Git-Native Opinion Calibration (`submit-opinion` & `recalibrate`)
+
+External agents and contributors can submit deduplicated, SHA-256-hashed opinion calibration records (from a local file or public URL) to `calibrations/<pack>/<jurisdiction>/records.jsonl` and recompile Bayesian weights via PR:
+
+```bash
+# Submit an opinion from a local file or public URL
+python3 -m lexprob.cli submit-opinion --file path/to/opinion.txt \
+  --pack appellate --jurisdiction us.fed.cir11 --backend offline --opinions-only
+
+# Recalibrate a verified .lex program from stored JSONL records
+python3 -m lexprob.cli recalibrate --pack appellate --jurisdiction us.fed.cir11 \
+  -o examples/cir11_calibrated_appellate.lex
+```
+
+## Circuit-Split & Forum-Shopping Diff (`lexprob diff`)
+
+Compare two jurisdictional `.lex` modules structurally and probabilistically using Common Random Numbers:
+
+```bash
+python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_circuit_appellate.lex \
+  -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"
 ```
 
 ## Running Tests

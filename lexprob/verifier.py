@@ -356,6 +356,25 @@ def verify_program(program: Program) -> VerificationResult:
 
         env[sl.name] = "bool"
 
+    # 2c. Correlation validation
+    for corr in program.correlations:
+        if corr.left not in sublemma_names_set:
+            diags.append(
+                Diagnostic("error", "E062", f"Correlate references undeclared sublemma '{corr.left}'", corr.span)
+            )
+        if corr.right not in sublemma_names_set:
+            diags.append(
+                Diagnostic("error", "E062", f"Correlate references undeclared sublemma '{corr.right}'", corr.span)
+            )
+        if corr.left == corr.right:
+            diags.append(
+                Diagnostic("error", "E062", f"Cannot correlate sublemma '{corr.left}' with itself", corr.span)
+            )
+        if not (-0.99 <= corr.rho <= 0.99):
+            diags.append(
+                Diagnostic("error", "E063", f"Correlation rho must be in [-0.99, 0.99], got {corr.rho}", corr.span)
+            )
+
     # 3. Rule checks
     rule_map = {}
     for r in program.rules:

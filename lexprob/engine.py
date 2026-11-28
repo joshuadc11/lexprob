@@ -31,6 +31,10 @@ def _sigmoid(x: float) -> float:
     return z / (1.0 + z)
 
 
+def _std_normal_cdf(z: float) -> float:
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
 def _sample_dist(dist: Distribution, rng: random.Random) -> Any:
     k = dist.kind
     p = dist.params
@@ -375,7 +379,31 @@ def _run_single_draw(
         else:
             move_applied.append(False)
 
-    # 3b. Evaluate sublemmas in declaration order (respecting scenario observations)
+    # 3b. Evaluate sublemmas in declaration order (respecting scenario observations & Gaussian copula correlations)
+    copula_u: Dict[str, float] = {}
+    copula_z: Dict[str, float] = {}
+    for corr in program.correlations:
+        rho = corr.rho
+        scale = math.sqrt(max(0.0, 1.0 - rho * rho))
+        if corr.left not in copula_z and corr.right not in copula_z:
+            z1 = rng.gauss(0.0, 1.0)
+            eps = rng.gauss(0.0, 1.0)
+            z2 = rho * z1 + scale * eps
+            copula_z[corr.left] = z1
+            copula_z[corr.right] = z2
+            copula_u[corr.left] = _std_normal_cdf(z1)
+            copula_u[corr.right] = _std_normal_cdf(z2)
+        elif corr.left in copula_z and corr.right not in copula_z:
+            eps = rng.gauss(0.0, 1.0)
+            z2 = rho * copula_z[corr.left] + scale * eps
+            copula_z[corr.right] = z2
+            copula_u[corr.right] = _std_normal_cdf(z2)
+        elif corr.right in copula_z and corr.left not in copula_z:
+            eps = rng.gauss(0.0, 1.0)
+            z1 = rho * copula_z[corr.right] + scale * eps
+            copula_z[corr.left] = z1
+            copula_u[corr.left] = _std_normal_cdf(z1)
+
     sublemma_vals: Dict[str, bool] = {}
     for sl in program.sublemmas:
         if sl.name in obs_map:
@@ -389,9 +417,11 @@ def _run_single_draw(
             for w, term in zip(ep["weights"], sl.weigh.terms):
                 tval = _eval_expr(term.expr, env)
                 logit += w * (1.0 if tval is True else 0.0 if tval is False else float(tval))
-            val = rng.random() < _sigmoid(logit)
+            u = copula_u[sl.name] if sl.name in copula_u else rng.random()
+            val = u < _sigmoid(logit)
         elif sl.prob is not None:
-            val = rng.random() < sublemma_ep[sl.name]["prob"]
+            u = copula_u[sl.name] if sl.name in copula_u else rng.random()
+            val = u < sublemma_ep[sl.name]["prob"]
         else:
             val = False
         env[sl.name] = val

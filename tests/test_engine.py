@@ -331,3 +331,45 @@ def test_jurisdiction_propagates_to_sublemma_stats_and_provenance():
     d = res.to_dict()
     assert d["sublemma_stats"][0]["jurisdiction"] == "us.fed.cir11"
     assert d["provenance"][0]["jurisdiction"] == "us.const"
+
+
+def test_gaussian_copula_preserves_marginals_and_shifts_joint_probability():
+    """Positive rho preserves marginal pass rates of A and B while strictly increasing P(A and B)."""
+    def run_with_rho(rho_clause: str):
+        src = f"""
+        domain CopulaTest {{
+          outcomes: [both_pass, fail]
+          default_outcome: fail
+        }}
+        sublemma a {{ prob: 0.5 n_cases: 5000 cite: ["A"] }}
+        sublemma b {{ prob: 0.5 n_cases: 5000 cite: ["B"] }}
+        {rho_clause}
+        rule gate {{
+          when: a and b
+          yields: both_pass
+          cite: ["R"]
+        }}
+        """
+        prog = parse_lex(src)
+        return evaluate_scenario(
+            prog, n_epistemic=30, n_aleatoric=300, seed=19,
+            compute_trajectory=False, compute_sensitivity=False
+        )
+
+    res_indep = run_with_rho("")
+    res_pos = run_with_rho('correlate { a, b, rho: 0.70, cite: ["Rosales-Mireles"] }')
+    res_neg = run_with_rho('correlate { a, b, rho: -0.70, cite: ["Neg"] }')
+
+    # Marginals preserved at ~0.50 in all cases
+    for res in (res_indep, res_pos, res_neg):
+        sl_map = {s.name: s.pass_rate for s in res.sublemma_stats}
+        assert abs(sl_map["a"] - 0.5) < 0.03
+        assert abs(sl_map["b"] - 0.5) < 0.03
+
+    p_indep = next(o.mean for o in res_indep.outcomes if o.outcome == "both_pass")
+    p_pos = next(o.mean for o in res_pos.outcomes if o.outcome == "both_pass")
+    p_neg = next(o.mean for o in res_neg.outcomes if o.outcome == "both_pass")
+
+    assert abs(p_indep - 0.25) < 0.03
+    assert p_pos > p_indep + 0.09  # theoretical ~0.373 for rho=0.70
+    assert p_neg < p_indep - 0.09  # theoretical ~0.127 for rho=-0.70

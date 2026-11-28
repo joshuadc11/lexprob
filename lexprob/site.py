@@ -12,7 +12,7 @@ from lexprob.ast_nodes import BinaryExpr, Expr, IdentExpr, Program, UnaryExpr
 from lexprob.domains import list_domain_packs
 from lexprob.engine import EvaluationResult, _topological_rules, evaluate_scenario
 from lexprob.ingest import ingest_corpus
-from lexprob.parser import parse_lex
+from lexprob.parser import load_lex_file, parse_lex
 from lexprob.report import _serialize_program_for_js
 from lexprob.verifier import VerificationResult, verify_program
 
@@ -341,7 +341,16 @@ _SHARED_CSS = """
   }
   .pill-ok { background: #E4F0EB; color: var(--sage); }
   .pill-warn { background: #F9EAE7; color: var(--accent); }
+  .pill-bounty {
+    background: #FBF3E0; color: #8A5D12; border: 1px solid #E5D1A2;
+    cursor: pointer; font-family: inherit;
+  }
+  .pill-bounty:hover { background: #F5E6C4; }
   .pill-jur { background: #E4EEF2; color: var(--slate); text-transform: none; letter-spacing: 0; }
+  .map-table th, .map-table td { text-align: center; }
+  .map-table th:first-child, .map-table td:first-child { text-align: left; font-weight: 600; }
+  .delta-pos { color: var(--sage); font-weight: 600; }
+  .delta-neg { color: var(--accent); font-weight: 600; }
   .dist-row {
     display: grid; grid-template-columns: 230px 1fr 110px;
     gap: 14px; align-items: center; margin: 10px 0;
@@ -810,22 +819,50 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
    }
    ```
 
-4. **Jurisdictional Hierarchy (`lex superior` — Static Check `E047`)**
+4. **Jurisdictional Inheritance (`extends`) & Supremacy (`lex superior` — Static Check `E047`)**
+   - Avoid duplicating federal/national skeletons! Extend a parent `.lex` module directly:
+     ```lex
+     domain EleventhCircuitAppellate extends "compiled_appellate.lex" {
+       description: "11th Circuit appellate rules extending federal SCOTUS baseline."
+       jurisdiction: "us.fed.cir11"
+     }
+     ```
    - Hierarchical paths:
      - Federal: `us.const` > `us.supreme` > `us.fed.cir*` > `us.fed.dist`
      - State: `us.const` > `us.supreme` > `us.<state>.supreme` > `us.<state>.app` (or `us.<state>.dca`) > `us.<state>.trial`
      - Persuasive model codes: `model.restatement`, `model.ucc` (may be overridden by any court)
-   - `lexprob check` enforces `E047`: a lower-court rule **cannot** `overrides` a binding higher-court rule within the same vertical hierarchy.
+   - `lexprob check` enforces `E047` across merged parent+child rules: a lower-court rule **cannot** `overrides` a binding higher-court rule within the same vertical hierarchy.
 
-5. **Corpus Calibration with `gemini-decision-1` (Opinions Only)**
-   - Exclude party and Solicitor General briefs with `--opinions-only`:
+5. **Correlated Leaf Sublemmas (`correlate`)**
+   - When evaluative leaf sublemmas are empirically correlated (e.g., *Olano* Prong 3 prejudice and Prong 4 fairness/integrity), declare a Gaussian-copula correlation (`-0.99 <= rho <= 0.99`) that preserves exact marginals while modeling joint dependence:
+     ```lex
+     correlate {
+       affects_substantial_rights,
+       impugns_fairness_integrity,
+       rho: 0.60,
+       cite: ["Rosales-Mireles v. United States, 585 U.S. 129, 137-39 (2018)"]
+     }
+     ```
+
+6. **Git-Native Opinion Calibration (`submit-opinion` & `recalibrate`)**
+   - Any external agent can submit individual public-domain judicial opinions (from a local file or HTTP/HTTPS URL) into the deduplicated JSONL store (`calibrations/<pack>/<jurisdiction>/records.jsonl`) and recompile calibrated Bayesian weights without storing copyrighted raw text:
+     ```bash
+     # Submit a single opinion (offline or with GEMINI_API_KEY via --backend decision)
+     python3 -m lexprob.cli submit-opinion --url https://example.gov/opinion.txt \\
+       --pack appellate --jurisdiction us.fed.cir11 --backend offline --opinions-only
+
+     # Recalibrate a .lex module from all deduplicated records in calibrations/
+     python3 -m lexprob.cli recalibrate --pack appellate --jurisdiction us.fed.cir11 \\
+       -o examples/cir11_calibrated_appellate.lex
+     ```
+   - Or batch-calibrate a local folder of opinions with `gemini-decision-1`:
      ```bash
      export GEMINI_API_KEY="your-key"
      python3 -m lexprob.cli ingest /path/to/opinions -o out/calibrated.lex \\
        --pack appellate --opinions-only --backend decision
      ```
 
-6. **Run the Zero-Trust Verification Gate**
+7. **Run the Zero-Trust Verification Gate**
    ```bash
    python3 -m lexprob.cli check <your_file.lex>
    python3 -m lexprob.cli audit <your_file.lex>
@@ -833,7 +870,7 @@ Welcome! You are helping build an open, machine-checked library of legal doctrin
    ```
    - Ensure **0 errors**, **0 E047 violations**, and **0 ungrounded declarations**.
 
-7. **Open a Pull Request**
+8. **Open a Pull Request**
    - Update the task status in `TASKS.json` (when fully verified), include the output of `python3 -m lexprob.cli audit <your_file.lex> --markdown` in the PR description, and submit!
 """
 
@@ -849,6 +886,205 @@ def _load_open_tasks(tasks_path: Optional[Path]) -> List[Dict[str, Any]]:
     if not isinstance(items, list):
         return []
     return [t for t in items if isinstance(t, dict)]
+
+
+_MAP_COLUMNS: List[Tuple[str, str]] = [
+    ("const_scotus", "U.S. Const / SCOTUS"),
+    ("fed_cir", "Fed. Circuit"),
+    ("fed_dist", "Fed. District"),
+    ("state_sup", "State Supreme"),
+    ("state_app_trial", "State App / Trial"),
+    ("model", "Model / Restatement"),
+]
+
+
+def _tier_to_map_col(tier: str) -> Optional[str]:
+    if tier in ("us.const", "us.supreme"):
+        return "const_scotus"
+    if tier == "us.fed.cir":
+        return "fed_cir"
+    if tier == "us.fed.dist":
+        return "fed_dist"
+    if tier == "us.state.supreme":
+        return "state_sup"
+    if tier in ("us.state.app", "us.state.trial"):
+        return "state_app_trial"
+    if tier == "model":
+        return "model"
+    return None
+
+
+def _render_law_map_section(
+    domain_summaries: List[Dict[str, Any]],
+    tasks: List[Dict[str, Any]],
+) -> str:
+    """Render the visual 'Map of U.S. Law' (Domain x Jurisdiction Coverage Grid)."""
+    # Collect domain -> col -> {verified: Optional[filename], open: int}
+    grid: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    slug_by_domain: Dict[str, str] = {}
+
+    for d in domain_summaries:
+        key = str(d.get("pack_name") or _slugify(d["name"])).lower()
+        slug_by_domain[key] = d["filename"]
+        col = _tier_to_map_col(classify_jurisdiction_tier(d.get("jurisdiction", "")))
+        if col:
+            cell = grid.setdefault(key, {}).setdefault(col, {"verified": None, "open": 0})
+            if d.get("verified"):
+                cell["verified"] = d["filename"]
+
+    for t in tasks:
+        key = str(t.get("domain", "")).strip().lower()
+        if not key:
+            continue
+        col = _tier_to_map_col(classify_jurisdiction_tier(str(t.get("jurisdiction", ""))))
+        if not col:
+            continue
+        cell = grid.setdefault(key, {}).setdefault(col, {"verified": None, "open": 0})
+        status = str(t.get("status", "open")).lower()
+        if status == "verified":
+            cell["verified"] = cell["verified"] or slug_by_domain.get(key) or "#"
+        else:
+            cell["open"] += 1
+
+    canonical_order = [
+        "appellate",
+        "contracts",
+        "torts",
+        "criminal_procedure",
+        "civil_procedure",
+        "evidence",
+        "corporate",
+        "administrative",
+        "constitutional",
+        "property",
+        "ip",
+    ]
+    ordered_domains = [d for d in canonical_order if d in grid] + sorted(
+        d for d in grid if d not in canonical_order
+    )
+    if not ordered_domains:
+        return ""
+
+    header_cols = "".join(f"<th>{html.escape(lbl)}</th>" for _, lbl in _MAP_COLUMNS)
+    rows_html: List[str] = []
+    for dom_key in ordered_domains:
+        label = dom_key.replace("_", " ").title()
+        tds: List[str] = [f"<td>{html.escape(label)}</td>"]
+        for col_key, _ in _MAP_COLUMNS:
+            cell = grid.get(dom_key, {}).get(col_key)
+            if not cell:
+                tds.append('<td><span style="color:#C8C2B4;">&mdash;</span></td>')
+            elif cell["verified"]:
+                href = cell["verified"]
+                if href != "#":
+                    tds.append(f'<td><a class="pill pill-ok" href="{html.escape(href)}">Verified</a></td>')
+                else:
+                    tds.append('<td><span class="pill pill-ok">Verified</span></td>')
+            elif cell["open"] > 0:
+                cnt_lbl = f"Open ({cell['open']})" if cell["open"] > 1 else "Open Bounty"
+                tds.append(
+                    f'<td><button type="button" class="pill pill-bounty" '
+                    f'onclick="jumpToQueue(\'{html.escape(dom_key)}\')">{html.escape(cnt_lbl)}</button></td>'
+                )
+            else:
+                tds.append('<td><span style="color:#C8C2B4;">&mdash;</span></td>')
+        rows_html.append("<tr>" + "".join(tds) + "</tr>")
+
+    return f"""
+  <h2>Map of U.S. Law &mdash; Domain &times; Jurisdiction Coverage Matrix</h2>
+  <div class="card" style="overflow-x:auto;">
+    <table class="map-table">
+      <thead>
+        <tr><th>Legal Domain</th>{header_cols}</tr>
+      </thead>
+      <tbody>
+        {''.join(rows_html)}
+      </tbody>
+    </table>
+    <p class="note">Click any <strong>Verified</strong> cell to open its formalization blueprint, or click an <strong>Open Bounty</strong> cell to jump straight to that domain in the Agent Donation Queue below.</p>
+  </div>
+"""
+
+
+def _render_circuit_split_preview(repo_root: Path) -> str:
+    """Render a compact Circuit-Split Diff Preview card when the 11th Cir example exists."""
+    base_path = repo_root / "examples" / "compiled_appellate.lex"
+    cir11_path = repo_root / "examples" / "eleventh_circuit_appellate.lex"
+    if not (base_path.exists() and cir11_path.exists()):
+        return ""
+    try:
+        from lexprob.diff import diff_programs
+
+        prog_a = load_lex_file(base_path)
+        prog_b = load_lex_file(cir11_path)
+        diff = diff_programs(
+            prog_a,
+            prog_b,
+            scenario_name="Eleventh Circuit Perfunctory Abandonment (Sapuppo)",
+            n_epistemic=15,
+            n_aleatoric=80,
+            seed=42,
+        )
+    except Exception:
+        return ""
+
+    data = diff.to_dict()
+    out_rows: List[str] = []
+    for o in data.get("outcome_diffs", []):
+        pa = float(o.get("prob_a", 0.0)) * 100.0
+        pb = float(o.get("prob_b", 0.0)) * 100.0
+        delta = float(o.get("delta", 0.0)) * 100.0
+        if pa < 0.05 and pb < 0.05:
+            continue
+        sign = "+" if delta > 0 else ""
+        cls = "delta-pos" if delta > 0.05 else ("delta-neg" if delta < -0.05 else "")
+        out_rows.append(
+            f"<tr>"
+            f"<td><code>{html.escape(str(o.get('outcome', '')))}</code></td>"
+            f"<td>{pa:5.1f}%</td>"
+            f"<td>{pb:5.1f}%</td>"
+            f"<td class='{cls}'>{sign}{delta:5.1f} pp</td>"
+            f"</tr>"
+        )
+    only_b_rules = data.get("only_in_b", {}).get("rules", [])
+    rule_notes = []
+    for r in only_b_rules[:3]:
+        if isinstance(r, dict):
+            rname = r.get("name", "")
+            rcites = "; ".join(r.get("cites", [])[:2])
+            rule_notes.append(f"<code>{html.escape(str(rname))}</code> ({html.escape(rcites)})")
+        else:
+            rule_notes.append(f"<code>{html.escape(str(r))}</code>")
+    diff_rules_html = (
+        "<p class='note'><strong>Circuit-specific rule(s) in Eleventh Circuit:</strong> "
+        + ", ".join(rule_notes)
+        + "</p>"
+        if rule_notes
+        else ""
+    )
+
+    return f"""
+  <h2>Circuit-Split Diff Preview &mdash; SCOTUS Base vs. Eleventh Circuit</h2>
+  <div class="card">
+    <p class="note" style="margin-top:0">
+      Comparing <code>{html.escape(str(data.get('domain_a', 'AppellateReview')))}</code>
+      (<span class="pill pill-jur">{html.escape(str(data.get('jurisdiction_a', 'us.supreme')))}</span>)
+      vs. <code>{html.escape(str(data.get('domain_b', 'EleventhCircuitAppellate')))}</code>
+      (<span class="pill pill-jur">{html.escape(str(data.get('jurisdiction_b', 'us.fed.cir11')))}</span>)
+      on scenario <strong>{html.escape(str(data.get('scenario_name', '')))}</strong> using Common Random Numbers.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Outcome</th><th>SCOTUS Base</th><th>Eleventh Circuit</th><th>&Delta; (Forum Shift)</th></tr>
+      </thead>
+      <tbody>
+        {''.join(out_rows)}
+      </tbody>
+    </table>
+    {diff_rules_html}
+    <p class="note" style="margin-bottom:0;">Reproduce via CLI: <code>python3 -m lexprob.cli diff examples/compiled_appellate.lex examples/eleventh_circuit_appellate.lex -s "Eleventh Circuit Perfunctory Abandonment (Sapuppo)"</code></p>
+  </div>
+"""
 
 
 def _render_donate_queue_section(tasks: List[Dict[str, Any]]) -> str:
@@ -891,7 +1127,7 @@ def _render_donate_queue_section(tasks: List[Dict[str, Any]]) -> str:
     type_opts = "".join(f'<option value="{html.escape(tp)}">{html.escape(tp)}</option>' for tp in types_sorted)
 
     return f"""
-  <h2>3. Donate an Agent &mdash; Open Formalization Queue</h2>
+  <h2 id="open-queue">3. Donate an Agent &mdash; Open Formalization Queue</h2>
   <div class="card" style="overflow-x:auto;">
     <p class="note" style="margin-top:0">
       <strong><span id="open-task-count">{len(open_tasks)}</span> open bounties</strong> ({verified_count} verified in queue).
@@ -966,6 +1202,7 @@ def _render_index_page(
     domain_summaries: List[Dict[str, Any]],
     tier_counts: Dict[str, int],
     tasks: Optional[List[Dict[str, Any]]] = None,
+    circuit_split_html: str = "",
 ) -> str:
     total_domains = len(domain_summaries)
     total_rules = sum(d["n_rules"] for d in domain_summaries)
@@ -1058,6 +1295,9 @@ def _render_index_page(
     </div>
   </div>
 
+  {_render_law_map_section(domain_summaries, tasks or [])}
+  {circuit_split_html}
+
   <h2>1. Jurisdictional Hierarchy Coverage (Lex Superior)</h2>
   <div class="card">
     {''.join(tier_rows)}
@@ -1082,6 +1322,15 @@ function copyGlobalPrompt(btn) {{
     }});
   }}
 }}
+function jumpToQueue(domainKey) {{
+  const sel = document.getElementById("filter-domain");
+  if (sel) {{
+    sel.value = domainKey;
+    if (typeof filterTasks === "function") filterTasks();
+  }}
+  const target = document.getElementById("open-queue");
+  if (target) target.scrollIntoView({{ behavior: "smooth", block: "start" }});
+}}
 </script>
 </body>
 </html>
@@ -1105,7 +1354,7 @@ def build_site(
     program_entries: List[Tuple[str, Program]] = []
     if lex_files:
         for path in lex_files:
-            prog = parse_lex(path.read_text(encoding="utf-8"))
+            prog = load_lex_file(path)
             assert prog.domain is not None
             program_entries.append((_slugify(prog.domain.name), prog))
     else:
@@ -1145,6 +1394,7 @@ def build_site(
 
         domain_summaries.append(
             {
+                "pack_name": slug,
                 "name": prog.domain.name,
                 "description": prog.domain.description,
                 "jurisdiction": getattr(prog.domain, "jurisdiction", ""),
@@ -1158,8 +1408,17 @@ def build_site(
             }
         )
 
+    circuit_split_html = _render_circuit_split_preview(repo_root)
     index_path = output_dir / "index.html"
-    index_path.write_text(_render_index_page(domain_summaries, tier_counts, tasks=tasks), encoding="utf-8")
+    index_path.write_text(
+        _render_index_page(
+            domain_summaries,
+            tier_counts,
+            tasks=tasks,
+            circuit_split_html=circuit_split_html,
+        ),
+        encoding="utf-8",
+    )
     written_files.insert(0, index_path)
 
     skill_path = output_dir / "skill.md"
