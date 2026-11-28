@@ -14,6 +14,7 @@ from lexprob.engine import EvaluationResult, _topological_rules, evaluate_scenar
 from lexprob.ingest import ingest_corpus
 from lexprob.parser import load_lex_file, parse_lex
 from lexprob.report import _serialize_program_for_js
+from lexprob.sandbox_events import EVENT_CONTROLS_JS
 from lexprob.verifier import VerificationResult, verify_program
 
 
@@ -480,6 +481,7 @@ def _render_domain_page(
     vr: VerificationResult,
     result: EvaluationResult,
     entries: List[Dict[str, Any]],
+    scenario_links: str = "",
 ) -> str:
     assert program.domain is not None
     dom_name = program.domain.name
@@ -578,7 +580,9 @@ def _render_domain_page(
 
   <h2>3. Interactive &ldquo;What-If&rdquo; Sandbox</h2>
   <div class="card">
-    <p class="note" style="margin-top:0">Adjust facts, override formal-skeleton sublemmas, or toggle procedural moves to run 1,500 Monte Carlo draws live in your browser.</p>
+    <p class="note" style="margin-top:0">Adjust facts, override formal-skeleton sublemmas, or edit the event sequence to run 1,500 Monte Carlo draws live in your browser.</p>
+    {scenario_links}
+    <p>{html.escape(result.scenario_description)}</p>
     <div class="sandbox-grid">
       <div>
         <h3 style="margin-top:0;font-size:15px;">Facts &amp; Factors</h3>
@@ -589,10 +593,11 @@ def _render_domain_page(
         </div>
         <h3 style="margin-top:18px;font-size:15px;">Procedural Moves</h3>
         <div id="move-controls"></div>
+        <h4>Event trace (first draw)</h4><pre id="event-trace" style="white-space:pre-wrap"></pre>
       </div>
       <div>
         <h3 style="margin-top:0;font-size:15px;">Live Outcome Distribution</h3>
-        <div id="live-results"></div>
+        <div id="live-results"></div><p id="live-reasons"></p>
         <div id="live-sublemmas-wrap" style="display:none;margin-top:20px;">
           <h3 style="margin-top:0;font-size:15px;">Live Sublemma Pass Rates</h3>
           <div id="live-sublemmas"></div>
@@ -688,6 +693,8 @@ PROGRAM.facts.forEach(f => {{
   else sublemmaOverride[sl.name] = "auto";
 }});
 
+{EVENT_CONTROLS_JS}
+
 function renderControls() {{
   const fc = document.getElementById("fact-controls");
   fc.innerHTML = "";
@@ -716,7 +723,7 @@ function renderControls() {{
       row.className = "ctrl";
       const cur = sublemmaOverride[sl.name] || "auto";
       row.innerHTML = `<label><code>${{sl.name}}</code></label><select>
-        <option value="auto" ${{cur === "auto" ? "selected" : ""}}>Auto (calibrated)</option>
+        <option value="auto" ${{cur === "auto" ? "selected" : ""}}>Auto (${{sl.expr ? "derived" : sl.n_cases === 0 ? "uncalibrated prior" : "model"}})</option>
         <option value="true" ${{cur === "true" ? "selected" : ""}}>Force True</option>
         <option value="false" ${{cur === "false" ? "selected" : ""}}>Force False</option>
       </select>`;
@@ -724,26 +731,13 @@ function renderControls() {{
       sc.appendChild(row);
     }});
   }}
-  const mc = document.getElementById("move-controls");
-  mc.innerHTML = "";
-  PROGRAM.moves.forEach(m => {{
-    const row = document.createElement("div");
-    row.className = "ctrl";
-    row.innerHTML = `<label><input type="checkbox" ${{activeMoves.includes(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
-    row.querySelector("input").addEventListener("change", e => {{
-      if (e.target.checked) {{
-        if (!activeMoves.includes(m.name)) activeMoves.push(m.name);
-      }} else {{
-        activeMoves = activeMoves.filter(x => x !== m.name);
-      }}
-      runSandbox();
-    }});
-    mc.appendChild(row);
-  }});
+  renderMoveControls();
 }}
 
 function runSandbox() {{
   const N = 1500;
+  const eventTrace = [];
+  const reasons = new Set();
   const counts = {{}};
   PROGRAM.outcomes.forEach(o => counts[o] = 0);
   const sublemmas = PROGRAM.sublemmas || [];
@@ -751,13 +745,8 @@ function runSandbox() {{
   sublemmas.forEach(sl => slCounts[sl.name] = 0);
   for (let i = 0; i < N; i++) {{
     const env = Object.assign({{}}, factState);
-    PROGRAM.states.forEach(s => env[s.name] = s.initial);
-    for (const mvName of activeMoves) {{
-      const m = movesByName[mvName];
-      if (m && evalExpr(m.precondition, env)) {{
-        Object.entries(m.sets).forEach(([k, ex]) => env[k] = evalExpr(ex, env));
-      }}
-    }}
+    PROGRAM.states.forEach(s => env[s.name] = s.observed ?? s.initial);
+    applyEvents(env, i === 0 ? eventTrace : null);
     for (const sl of sublemmas) {{
       const ov = sublemmaOverride[sl.name];
       let val = false;
@@ -795,10 +784,16 @@ function runSandbox() {{
           if (Math.random() < r.prob) chosen = r.yields;
           else if (r.else_yields) chosen = r.else_yields;
         }} else chosen = r.yields;
+        if (chosen && r.description) reasons.add(r.description);
       }}
     }}
     counts[chosen || PROGRAM.default_outcome] += 1;
   }}
+  showEventTrace(eventTrace);
+  for (const sl of sublemmas) {{
+    if (sl.expr && slCounts[sl.name] === N && sl.description) reasons.add(sl.description);
+  }}
+  document.getElementById("live-reasons").textContent = [...reasons].join(" ");
   document.getElementById("live-results").innerHTML = PROGRAM.outcomes.map(o => {{
     const pct = (counts[o] / N) * 100;
     return `<div class="dist-row" style="grid-template-columns:180px 1fr 56px;"><div><code>${{o}}</code></div><div class="dist-bar-wrap"><div class="dist-bar" style="width:${{pct.toFixed(1)}}%"></div></div><div class="dist-num">${{pct.toFixed(1)}}%</div></div>`;
@@ -1426,6 +1421,11 @@ def build_site(
                 lex_src = pack.compile_lex([])
             program_entries.append((_slugify(pack.name), parse_lex(lex_src)))
 
+        domain_dir = repo_root / "domains"
+        for path in sorted(domain_dir.glob("*/*/*.lex")):
+            slug = _slugify(str(path.relative_to(domain_dir).with_suffix("")))
+            program_entries.append((slug, load_lex_file(path)))
+
     domain_summaries: List[Dict[str, Any]] = []
     tier_counts: Dict[str, int] = {}
     written_files: List[Path] = []
@@ -1433,14 +1433,6 @@ def build_site(
     for slug, prog in program_entries:
         assert prog.domain is not None
         vr = verify_program(prog)
-        scenario = prog.scenarios[0] if prog.scenarios else None
-        res = evaluate_scenario(
-            prog,
-            scenario=scenario,
-            n_epistemic=epistemic,
-            n_aleatoric=aleatoric,
-            seed=seed,
-        )
         entries = collect_audit_entries(prog)
         for e in entries:
             tier = classify_jurisdiction_tier(e["jurisdiction"])
@@ -1448,9 +1440,22 @@ def build_site(
                 tier_counts[tier] = tier_counts.get(tier, 0) + 1
 
         filename = f"{slug}.html"
-        page_path = output_dir / filename
-        page_path.write_text(_render_domain_page(prog, vr, res, entries), encoding="utf-8")
-        written_files.append(page_path)
+        scenarios = prog.scenarios or [None]
+        filenames = [filename] + [f"{slug}--scenario-{i}.html" for i in range(2, len(scenarios) + 1)]
+        for i, scenario in enumerate(scenarios):
+            links = []
+            if len(scenarios) > 1:
+                for j, other in enumerate(scenarios):
+                    label = html.escape(other.name)
+                    links.append(f'<strong aria-current="page">{label}</strong>' if i == j
+                                 else f'<a href="{filenames[j]}">{label}</a>')
+            nav = '<nav aria-label="Scenarios">Scenarios · ' + ' · '.join(links) + '</nav>' if links else ""
+            result = evaluate_scenario(prog, scenario=scenario, n_epistemic=epistemic,
+                                       n_aleatoric=aleatoric, seed=seed,
+                                       compute_trajectory=False, compute_sensitivity=False)
+            page_path = output_dir / filenames[i]
+            page_path.write_text(_render_domain_page(prog, vr, result, entries, nav), encoding="utf-8")
+            written_files.append(page_path)
 
         domain_summaries.append(
             {

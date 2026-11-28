@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from lexprob.ast_nodes import (
@@ -153,6 +153,15 @@ def _quantile(sorted_vals: List[float], q: float) -> float:
 # ---------------------------------------------------------------------------
 
 @dataclass
+class MoveEvent:
+    move: str
+    condition: str
+    applied: bool
+    before: Dict[str, Any]
+    after: Dict[str, Any]
+
+
+@dataclass
 class OutcomeStats:
     outcome: str
     mean: float
@@ -177,6 +186,7 @@ class ProvenanceEntry:
     share_of_outcome: float
     cites: List[str]
     jurisdiction: str = ""
+    description: str = ""
 
 
 @dataclass
@@ -187,7 +197,8 @@ class SublemmaStats:
     ci_high: float  # 95th percentile (90% credible interval)
     cites: List[str] = field(default_factory=list)
     jurisdiction: str = ""
-    calibration_status: str = "calibrated"  # "prior_only", "preliminary", or "calibrated"
+    calibration_status: str = "calibrated"
+    description: str = ""
 
 
 @dataclass
@@ -215,15 +226,19 @@ class EvaluationResult:
     moves_executed: List[str]
     observations_summary: Dict[str, str]
     sublemma_stats: List[SublemmaStats] = field(default_factory=list)
+    event_trace: List[MoveEvent] = field(default_factory=list)
+    scenario_description: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "domain_name": self.domain_name,
             "scenario_name": self.scenario_name,
+            "scenario_description": self.scenario_description,
             "target_outcome": self.target_outcome,
             "n_epistemic_draws": self.n_epistemic_draws,
             "n_aleatoric_draws": self.n_aleatoric_draws,
             "moves_executed": self.moves_executed,
+            "event_trace": [asdict(event) for event in self.event_trace],
             "observations_summary": self.observations_summary,
             "outcomes": [
                 {
@@ -243,6 +258,7 @@ class EvaluationResult:
                     "cites": sl.cites,
                     "jurisdiction": sl.jurisdiction,
                     "calibration_status": sl.calibration_status,
+                    "description": sl.description,
                 }
                 for sl in self.sublemma_stats
             ],
@@ -260,6 +276,7 @@ class EvaluationResult:
                 {
                     "outcome": p.outcome,
                     "rule_name": p.rule_name,
+                    "description": p.description,
                     "share_of_total": round(p.share_of_total, 4),
                     "share_of_outcome": round(p.share_of_outcome, 4),
                     "cites": p.cites,
@@ -338,6 +355,20 @@ def _sample_sublemma_epistemic_params(
     return params
 
 
+def condition_text(expr: Optional[Expr]) -> str:
+    if expr is None:
+        return "always"
+    if isinstance(expr, IdentExpr):
+        return expr.name
+    if isinstance(expr, LiteralExpr):
+        return repr(expr.value)
+    if isinstance(expr, UnaryExpr):
+        return f"{expr.op} {condition_text(expr.operand)}"
+    if isinstance(expr, BinaryExpr):
+        return f"({condition_text(expr.left)} {expr.op} {condition_text(expr.right)})"
+    raise TypeError(f"Unknown expression {expr!r}")
+
+
 def _run_single_draw(
     program: Program,
     ordered_rules: List[RuleDecl],
@@ -346,6 +377,7 @@ def _run_single_draw(
     epistemic: Dict[str, Dict[str, Any]],
     sublemma_ep: Dict[str, Dict[str, Any]],
     rng: random.Random,
+    trace: Optional[List[MoveEvent]] = None,
 ) -> Tuple[str, str, List[bool], Dict[str, bool]]:
     """Run one aleatoric draw: sample facts, execute moves, evaluate sublemmas, evaluate rules."""
     env: Dict[str, Any] = {}
@@ -374,12 +406,18 @@ def _run_single_draw(
     move_applied: List[bool] = []
     for mv_name in moves:
         mv = move_map[mv_name]
+        if trace is not None:
+            before = {s.name: env[s.name] for s in program.states}
         if mv.precondition is None or bool(_eval_expr(mv.precondition, env)):
             for target, expr in mv.sets.items():
                 env[target] = _eval_expr(expr, env)
             move_applied.append(True)
         else:
             move_applied.append(False)
+        if trace is not None:
+            after = {s.name: env[s.name] for s in program.states}
+            trace.append(MoveEvent(mv_name, condition_text(mv.precondition),
+                                   move_applied[-1], before, after))
 
     # 3b. Evaluate sublemmas in declaration order (respecting scenario observations & Gaussian copula correlations)
     copula_u: Dict[str, float] = {}
@@ -490,6 +528,7 @@ def _estimate_distribution(
     n_aleatoric: int,
     rng: random.Random,
     track_provenance: bool = False,
+    trace: Optional[List[MoveEvent]] = None,
 ) -> Tuple[Dict[str, Tuple[float, float, float]], Counter, List[float], Dict[str, Tuple[float, float, float]]]:
     """Run hierarchical Monte Carlo and return outcome stats, provenance counts, move rates, and sublemma stats."""
     assert program.domain is not None
@@ -507,8 +546,9 @@ def _estimate_distribution(
         local_sl_hits: Counter = Counter()
         for _ in range(n_aleatoric):
             out, rname, applied, sl_vals = _run_single_draw(
-                program, ordered_rules, obs_map, moves, ep, sl_ep, rng
+                program, ordered_rules, obs_map, moves, ep, sl_ep, rng, trace
             )
+            trace = None  # Record just the first draw of the primary evaluation.
             local_counts[out] += 1
             for sl_name, sl_ok in sl_vals.items():
                 if sl_ok:
@@ -590,8 +630,9 @@ def evaluate_scenario(
     rng = random.Random(seed)
 
     # 1. Primary hierarchical Monte Carlo evaluation
+    event_trace: List[MoveEvent] = []
     summary, prov_counts, move_rates, sublemma_summary = _estimate_distribution(
-        program, ordered_rules, obs_map, move_seq, n_epistemic, n_aleatoric, rng, track_provenance=True
+        program, ordered_rules, obs_map, move_seq, n_epistemic, n_aleatoric, rng, track_provenance=True, trace=event_trace
     )
 
     outcome_stats = [
@@ -608,7 +649,9 @@ def evaluate_scenario(
             ci_high=sublemma_summary[sl.name][2],
             cites=list(sl.cites),
             jurisdiction=sl.jurisdiction or domain_jur,
+            description=sl.description,
             calibration_status=(
+                "derived" if sl.expr is not None else
                 "prior_only" if sl.n_cases == 0 else "preliminary" if sl.n_cases < 10 else "calibrated"
             ),
         )
@@ -630,6 +673,7 @@ def evaluate_scenario(
             ProvenanceEntry(
                 outcome=out,
                 rule_name=rname,
+                description=rule_map[base_rname].description if base_rname in rule_map else "",
                 share_of_total=cnt / total_draws,
                 share_of_outcome=cnt / outcome_totals[out] if outcome_totals[out] else 0.0,
                 cites=cites,
@@ -785,6 +829,8 @@ def evaluate_scenario(
         n_epistemic_draws=n_epistemic,
         n_aleatoric_draws=n_aleatoric,
         moves_executed=move_seq,
+        event_trace=event_trace,
+        scenario_description=scenario.description if scenario else "",
         observations_summary=obs_summary,
         sublemma_stats=sublemma_stats,
     )

@@ -7,7 +7,8 @@ import json
 from typing import Any, Dict, List
 
 from lexprob.ast_nodes import BinaryExpr, Expr, IdentExpr, LiteralExpr, Program, UnaryExpr
-from lexprob.engine import EvaluationResult, _topological_rules
+from lexprob.engine import EvaluationResult, _topological_rules, condition_text
+from lexprob.sandbox_events import EVENT_CONTROLS_JS
 
 
 def _expr_to_json(expr: Expr) -> Dict[str, Any]:
@@ -26,6 +27,16 @@ def _serialize_program_for_js(program: Program, result: EvaluationResult) -> Dic
     assert program.domain is not None
     ordered_rules = _topological_rules(program.rules)
     sublemmas = getattr(program, "sublemmas", []) or []
+    state_observations = {}
+    for state in program.states:
+        value = result.observations_summary.get(state.name)
+        if value is not None and not value.startswith("~ "):
+            if state.var_type == "bool":
+                state_observations[state.name] = value.lower() == "true"
+            elif state.var_type == "float":
+                state_observations[state.name] = float(value)
+            else:
+                state_observations[state.name] = value
     return {
         "domain": program.domain.name,
         "outcomes": program.domain.outcomes,
@@ -41,13 +52,15 @@ def _serialize_program_for_js(program: Program, result: EvaluationResult) -> Dic
             for f in program.facts
         ],
         "states": [
-            {"name": s.name, "type": s.var_type, "initial": s.initial}
+            {"name": s.name, "type": s.var_type, "initial": s.initial,
+             "observed": state_observations.get(s.name)}
             for s in program.states
         ],
         "moves": [
             {
                 "name": m.name,
                 "actor": m.actor,
+                "condition": condition_text(m.precondition),
                 "description": m.description,
                 "precondition": _expr_to_json(m.precondition) if m.precondition else None,
                 "sets": {k: _expr_to_json(v) for k, v in m.sets.items()},
@@ -74,6 +87,7 @@ def _serialize_program_for_js(program: Program, result: EvaluationResult) -> Dic
         "rules": [
             {
                 "name": r.name,
+                "description": r.description,
                 "when": _expr_to_json(r.when),
                 "overrides": r.overrides,
                 "sets": {k: _expr_to_json(v) for k, v in r.sets.items()},
@@ -450,11 +464,12 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
   <header>
     <div class="kicker">LexProb Probabilistic Legal Verification Report</div>
     <h1>{title}</h1>
+    <p>{html.escape(result.scenario_description)}</p>
     <p class="subtitle">{desc}</p>
     <div class="meta-strip">
       <span><strong>Target Outcome:</strong> <code>{html.escape(result.target_outcome)}</code></span>
       <span><strong>Draws:</strong> {result.n_epistemic_draws} epistemic &times; {result.n_aleatoric_draws} aleatoric</span>
-      <span><strong>Moves Executed:</strong> {html.escape(", ".join(result.moves_executed) or "(none)")}</span>
+      <span><strong>Moves Attempted:</strong> {html.escape(", ".join(result.moves_executed) or "(none)")}</span>
     </div>
   </header>
 
@@ -513,10 +528,11 @@ def render_html_report(program: Program, result: EvaluationResult) -> str:
         </div>
         <h3 style="margin-top:18px;font-size:15px;">Procedural Moves</h3>
         <div id="move-controls"></div>
+        <h4>Event trace (first draw)</h4><pre id="event-trace" style="white-space:pre-wrap"></pre>
       </div>
       <div>
         <h3 style="margin-top:0;font-size:15px;">Live Outcome Distribution</h3>
-        <div id="live-results"></div>
+        <div id="live-results"></div><p id="live-reasons"></p>
         <div id="live-sublemmas-wrap" style="display:none;margin-top:20px;">
           <h3 style="margin-top:0;font-size:15px;">Live Sublemma Pass Rates</h3>
           <div id="live-sublemmas"></div>
@@ -584,6 +600,8 @@ PROGRAM.facts.forEach(f => {{
   else sublemmaOverride[sl.name] = "auto";
 }});
 
+{EVENT_CONTROLS_JS}
+
 function renderControls() {{
   const fc = document.getElementById("fact-controls");
   fc.innerHTML = "";
@@ -621,7 +639,7 @@ function renderControls() {{
       row.className = "ctrl";
       const cur = sublemmaOverride[sl.name] || "auto";
       row.innerHTML = `<label><code>${{sl.name}}</code></label><select>
-        <option value="auto" ${{cur === "auto" ? "selected" : ""}}>Auto (calibrated)</option>
+        <option value="auto" ${{cur === "auto" ? "selected" : ""}}>Auto (${{sl.expr ? "derived" : sl.n_cases === 0 ? "uncalibrated prior" : "model"}})</option>
         <option value="true" ${{cur === "true" ? "selected" : ""}}>Force True</option>
         <option value="false" ${{cur === "false" ? "selected" : ""}}>Force False</option>
       </select>`;
@@ -633,26 +651,13 @@ function renderControls() {{
     }});
   }}
 
-  const mc = document.getElementById("move-controls");
-  mc.innerHTML = "";
-  PROGRAM.moves.forEach(m => {{
-    const row = document.createElement("div");
-    row.className = "ctrl";
-    row.innerHTML = `<label><input type="checkbox" ${{activeMoves.includes(m.name) ? "checked" : ""}} /> <code>${{m.name}}</code> <span class="pill">${{m.actor}}</span></label>`;
-    row.querySelector("input").addEventListener("change", e => {{
-      if (e.target.checked) {{
-        if (!activeMoves.includes(m.name)) activeMoves.push(m.name);
-      }} else {{
-        activeMoves = activeMoves.filter(x => x !== m.name);
-      }}
-      runSandbox();
-    }});
-    mc.appendChild(row);
-  }});
+  renderMoveControls();
 }}
 
 function runSandbox() {{
   const N = 1500;
+  const eventTrace = [];
+  const reasons = new Set();
   const counts = {{}};
   PROGRAM.outcomes.forEach(o => counts[o] = 0);
   const sublemmas = PROGRAM.sublemmas || [];
@@ -661,13 +666,8 @@ function runSandbox() {{
 
   for (let i = 0; i < N; i++) {{
     const env = Object.assign({{}}, factState);
-    PROGRAM.states.forEach(s => env[s.name] = s.initial);
-    for (const mvName of activeMoves) {{
-      const m = movesByName[mvName];
-      if (m && evalExpr(m.precondition, env)) {{
-        Object.entries(m.sets).forEach(([k, ex]) => env[k] = evalExpr(ex, env));
-      }}
-    }}
+    PROGRAM.states.forEach(s => env[s.name] = s.observed ?? s.initial);
+    applyEvents(env, i === 0 ? eventTrace : null);
     for (const sl of sublemmas) {{
       const ov = sublemmaOverride[sl.name];
       let val = false;
@@ -713,11 +713,17 @@ function runSandbox() {{
         }} else {{
           chosen = r.yields;
         }}
+        if (chosen && r.description) reasons.add(r.description);
       }}
     }}
     counts[chosen || PROGRAM.default_outcome] += 1;
   }}
 
+  showEventTrace(eventTrace);
+  for (const sl of sublemmas) {{
+    if (sl.expr && slCounts[sl.name] === N && sl.description) reasons.add(sl.description);
+  }}
+  document.getElementById("live-reasons").textContent = [...reasons].join(" ");
   const container = document.getElementById("live-results");
   container.innerHTML = PROGRAM.outcomes.map(o => {{
     const pct = (counts[o] / N) * 100;
