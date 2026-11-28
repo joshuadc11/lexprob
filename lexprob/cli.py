@@ -54,7 +54,9 @@ def _parse_override_kv(pairs: List[str]) -> Dict[str, Any]:
 
 def _print_result(res: EvaluationResult) -> None:
     print(f"\n=== {res.domain_name} :: {res.scenario_name} ===")
-    print(f"Moves executed : {', '.join(res.moves_executed) or '(none)'}")
+    if res.scenario_description:
+        print(res.scenario_description)
+    print(f"Moves attempted: {', '.join(res.moves_executed) or '(none)'}")
     print(f"Draws          : {res.n_epistemic_draws} epistemic x {res.n_aleatoric_draws} aleatoric\n")
 
     print("Outcome Probability Distribution (mean & 90% credible interval):")
@@ -76,6 +78,18 @@ def _print_result(res: EvaluationResult) -> None:
                 f"[{sl.ci_low*100:4.1f}% - {sl.ci_high*100:4.1f}%]  {bar}{cite_str}"
             )
 
+            if sl.calibration_status == "derived" and sl.pass_rate == 1 and sl.description:
+                print(f"    {sl.description}")
+
+    if res.event_trace:
+        print("\nProcedural events (first simulation draw):")
+        for i, event in enumerate(res.event_trace, 1):
+            status = "applied" if event.applied else "skipped"
+            print(f"  {i}. {event.move} — {status} (condition: {event.condition})")
+            before = json.dumps(event.before, ensure_ascii=False, separators=(",", ":"))
+            after = json.dumps(event.after, ensure_ascii=False, separators=(",", ":"))
+            print(f"     {before} → {after}")
+
     if res.trajectory:
         print(f"\nMove-by-Move Trajectory for P({res.target_outcome}):")
         for step in res.trajectory:
@@ -93,6 +107,8 @@ def _print_result(res: EvaluationResult) -> None:
         print("\nTop Rule Provenance:")
         for p in res.provenance[:5]:
             cite_str = "; ".join(p.cites[:2]) if p.cites else "default"
+            if p.description:
+                print(f"  {p.description}")
             print(f"  {p.outcome:<24} <- {p.rule_name:<34} ({p.share_of_total*100:4.1f}%) [{cite_str}]")
     print()
 
